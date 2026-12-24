@@ -1,0 +1,31 @@
+# Crea la clave de subida de Android sin usar una computadora propia. Se corre UNA sola vez.
+# Antes hay que cargar el secret ANDROID_KEYSTORE_PASSWORD (20 caracteres o más).
+# El archivo sale cifrado con esa contraseña. Pasos: apps/app/README.md
+name: Crear clave de Android
+
+on: workflow_dispatch
+
+permissions: {}
+
+jobs:
+  clave:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Crear la clave
+        env:
+          PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          YA: ${{ secrets.ANDROID_KEYSTORE }}
+        run: |
+          [ -z "$YA" ] || { echo "::error::Ya hay una clave cargada en ANDROID_KEYSTORE. No hace falta otra."; exit 1; }
+          [ "${#PASS}" -ge 20 ] || { echo "::error::Falta el secret ANDROID_KEYSTORE_PASSWORD, o tiene menos de 20 caracteres."; exit 1; }
+          mkdir clave
+          keytool -genkeypair -keystore clave/maraton-muzza-upload.jks -storetype PKCS12 -alias upload \
+            -keyalg RSA -keysize 4096 -validity 10000 \
+            -storepass:env PASS -keypass:env PASS -dname "CN=Maraton de la Muzza, O=AI-Q.FIT, C=AR"
+          base64 -w0 clave/maraton-muzza-upload.jks > clave/ANDROID_KEYSTORE.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: clave-android
+          path: clave/
+          retention-days: 1
