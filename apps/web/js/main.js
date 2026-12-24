@@ -6,8 +6,12 @@ import { Batch, City, KERB, setNight as cityNight, view } from './city.js';
 import { canvas as sheet, rng, slice } from './textures.js';
 import { animate, person, randomLook } from './people.js';
 import { load, pickLanguage, t } from './i18n.js';
+import { cleanLook, showCreator } from './creator.js';
+import { GUIDE, whatsapp, WHATSAPP } from './guide.js';
+import { portrait } from './studio.js';
+import * as audio from './audio.js';
 import { $, button, el, icon, store } from './dom.js';
-import { far, fill, mapsLink, showMore, showPlaces, showPlan, where } from './windows.js';
+import { far, fill, kilometres, mapsLink, showLanguages, showMore, showPlaces, showPlan, showWelcome, where } from './windows.js';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const lerp = (a, b, k) => a + (b - a) * k, TAU = Math.PI * 2;
@@ -33,7 +37,8 @@ state.nightK = state.night ? 1 : 0;
 
 let map, streets, city, box;
 const spots = []; // everything with a pin
-export const game = { pizzerias: [], eaten: new Set(JSON.parse(store.get('eaten') || '[]')), plan: { start: 'bajo', whole: true, stops: [] } };
+const kept = (k, or) => { try { return JSON.parse(store.get(k) || 'null') ?? or; } catch { return or; } };
+export const game = { pizzerias: [], eaten: new Set(kept('eaten', [])), plan: { start: 'bajo', whole: true, stops: [] }, saved: kept('saved', []), look: cleanLook(kept('look', {})) };
 
 function resize() {
   state.w = innerWidth; state.h = innerHeight;
@@ -69,7 +74,6 @@ function stand(look, hero = false) {
   blob.position.y = 0.02; g.add(figure, blob); g.scale.setScalar(0.82); g.userData.figure = figure;
   return g;
 }
-const RUNNER = { form: 'n', skin: 2, hair: 'curly', hairColor: 1, robe: 'tunic', color: 0, trim: 1, pattern: 'stripes', legs: 'shorts', low: 4, shoes: 'boots', shoe: 1, face: 'none', build: 1 };
 const COOK = { skin: 1, robe: 'apron', color: 0, trim: 0, low: 9, hat: 'wool', legs: 'fitted' };
 const hero = { x: 0, z: 0, y: 0, facing: 0, path: [], then: null, moving: false, mesh: null, long: 0 };
 const crowd = [], cars = [], cooks = [];
@@ -157,6 +161,7 @@ function moveOthers(dt, time) {
     spin(a.mesh, a.dir, Math.min(1, dt * 7));
     if (a.walk) animate(a.mesh.userData.figure, 'walk', time * 0.62 + a.phase);
   }
+  if (fede) { const d = Math.hypot(hero.x - fede.x, hero.z - fede.z); fede.mesh.visible = state.level > 0; animate(fede.mesh.userData.figure, state.spot === fede ? 'talk' : 'idle', time); spin(fede.mesh, d < 6 && state.spot !== fede ? Math.atan2(hero.x - fede.x, hero.z - fede.z) : state.yaw, 0.08); }
   for (const p of game.pizzerias) {
     const d = Math.hypot(p.x - state.x, p.z - state.z);
     let c = cooks.find((k) => k.p === p);
@@ -164,6 +169,7 @@ function moveOthers(dt, time) {
     if (c) { c.mesh.visible = show && d < 34; if (c.mesh.visible) animate(c.mesh.userData.figure, state.spot === p ? 'talk' : 'idle', time + p.i); }
   }
 }
+let fede = null;
 function vehicle(i) {
   const b = new Batch(), g = new Group(), c = (h) => new Color(h), box = (x, y, z, w, h, d, col) => b.box('plain', x, y, z, w, h, d, 0, c(col)), bus = i % 3 === 0;
   if (bus) {
@@ -214,6 +220,19 @@ game.stages = (r) => {
     out.push(`https://www.google.com/maps/dir/?${q}`);
   }
   return out;
+};
+game.write = () => write();
+game.nameIt = (name) => { game.plan.name = name; store.set('plan', JSON.stringify(game.plan)); };
+game.setSaved = (list) => { game.saved = list; store.set('saved', JSON.stringify(list)); };
+game.setEaten = (ids) => { game.eaten = new Set(ids); store.set('eaten', JSON.stringify(ids)); };
+/** The points of the whole walk, for the picture and the GPX file. */
+game.trail = () => { const r = game.route(), out = []; let last = endOf(game.plan.start); for (const n of [...r.stops.map((s) => s.p.node), ...(r.end === null ? [] : [r.end])]) { out.push(...streets.trace(streets.way(last, n) || [])); last = n; } return out; };
+/** Puts new clothes on the walker. */
+game.dress = (look) => {
+  game.look = cleanLook(look); store.set('look', JSON.stringify(game.look));
+  if (!hero.mesh) return;
+  scene.remove(hero.mesh); hero.mesh.userData.figure.traverse((o) => o.geometry?.dispose());
+  hero.mesh = stand(game.look, true); scene.add(hero.mesh);
 };
 function drawRoute() {
   for (const m of [ribbon, wide]) if (m) { scene.remove(m); m.geometry.dispose(); }
@@ -284,12 +303,12 @@ function showSpot() {
   const p = state.spot, u = t.ui, foot = $('i-foot');
   $('info').hidden = !p;
   if (!p) return;
-  const shop = p.kind === 'shop';
-  $('i-name').textContent = p.name;
+  const shop = p.kind === 'shop', fede = p.kind === 'guide';
+  $('i-name').textContent = nameOf(p);
   $('i-where').textContent = shop ? where(p) : p.kind === 'subway' ? u.subway : '';
-  $('i-text').textContent = shop ? t.shops[p.id] : p.kind === 'sight' ? t.sights[p.id] : '';
-  $('i-far').textContent = `${fill(u.fromBajo, { d: far(p.bajo) })} · ${fill(u.fromChacarita, { d: far(p.chacarita) })}${shop && p.off > 45 ? ` · ${fill(u.off, { d: far(p.off) })}` : ''}`;
-  $('i-face').hidden = !shop;
+  $('i-text').textContent = fede ? `${t.guide.why} ${t.guide.how}` : shop ? t.shops[p.id] : p.kind === 'sight' ? t.sights[p.id] : '';
+  $('i-far').textContent = fede ? '' : `${fill(u.fromBajo, { d: far(p.bajo) })} · ${fill(u.fromChacarita, { d: far(p.chacarita) })}${shop && p.off > 45 ? ` · ${fill(u.off, { d: far(p.off) })}` : ''}`;
+  $('i-face').hidden = !shop && !fede;
   foot.replaceChildren();
   if (shop) {
     slice($('i-face').getContext('2d'), 200, 200, game.eaten.has(p.id));
@@ -299,7 +318,7 @@ function showSpot() {
     l.append(i, u.ate); a.href = mapsLink(p); a.target = '_blank'; a.rel = 'noopener';
     foot.append(l, a);
     if (!tour) foot.append(button(inside ? u.remove : u.add, () => { game.setPlan({ stops: inside ? game.plan.stops.filter((q) => q !== p.id) : [...game.plan.stops, p.id] }); showSpot(); }));
-  } else foot.append(button(u.go, () => { const g = { x: p.x, z: p.z }; closeSpot(); walkTo(g); }));
+  } else if (fede) { portrait($('i-face'), GUIDE); foot.append(whatsapp(), button(t.guide.plan, () => { closeSpot(); showPlan(game); })); } else foot.append(button(u.go, () => { const g = { x: p.x, z: p.z }; closeSpot(); walkTo(g); }));
   foot.append(tour?.at === p ? button(u.next, () => { tour.at = null; tour.i++; leg(); }, 'main') : button(u.close, () => { closeSpot(); state.follow = true; canvas.focus({ preventScroll: true }); }));
   $('info').scrollTop = 0;
 }
@@ -316,22 +335,22 @@ function buildPins() {
     $('pins').append(s.pin);
   }
 }
-const CLASS = { shop: 0, sight: 1, km: 2, subway: 3 };
+const CLASS = { guide: -1, shop: 0, sight: 1, km: 2, subway: 3 };
 function movePins() {
-  const taken = ['banner', 'menu', 'camera', 'info', 'strip'].filter((id) => !$(id).hidden).map((id) => { const r = $(id).getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; });
+  const taken = ['banner', 'menu', 'quick', 'camera', 'info', 'strip'].filter((id) => !$(id).hidden).map((id) => { const r = $(id).getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; });
   const order = [...spots].sort((a, b) => (b === state.spot) - (a === state.spot) || CLASS[a.kind] - CLASS[b.kind] || Math.hypot(a.x - state.x, a.z - state.z) - Math.hypot(b.x - state.x, b.z - state.z));
   const used = [], icons = new Map();
   for (const s of game.pizzerias) { const [x, y] = project(s.x, state.level ? s.top : 0, s.z), k = state.level ? 1 : 0.6; icons.set(s, [x - 15 * k, y - 38 * k, x + 15 * k, y - 4]); }
   for (const s of order) {
     const [x, y] = project(s.x, state.level ? s.top : 0, s.z), b = s.pin, on = s === state.spot, far0 = state.level === 0;
-    const off = x < -40 || x > state.w + 40 || y < 0 || y > state.h + 60 || (s.kind === 'subway' && far0) || (s.kind === 'km' && (far0 ? s.n % 2 : false));
+    const off = x < -40 || x > state.w + 40 || y < 0 || y > state.h + 60 || ((s.kind === 'subway' || s.kind === 'guide') && far0) || (s.kind === 'km' && (far0 ? s.n % 2 : false));
     b.hidden = off;
     if (off) continue;
     const icon_ = s.kind === 'shop' ? (far0 ? 26 : 40) : s.kind === 'km' ? 8 : 22, w = b._w || (b._w = b.firstChild.offsetWidth || 90), label = [x - w / 2 - 2, y - icon_ - 27, x + w / 2 + 2, y - icon_];
     // Icons that would pile up are left out, the least important first.
     const spot = [x - 11, y - icon_ + 2, x + 11, y - 4], piled = !on && s.kind !== 'km' && s.kind !== 'shop' && used.some((q) => spot[0] < q[2] && spot[2] > q[0] && spot[1] < q[3] && spot[3] > q[1]);
     if (piled) { b.hidden = true; continue; }
-    const wants = on || s.kind === 'shop' || s.kind === 'km' || (s.kind === 'sight' && !(far0 && state.w < 900)) || (s.kind === 'subway' && state.level === 3);
+    const wants = on || s.kind === 'shop' || s.kind === 'km' || s.kind === 'guide' || (s.kind === 'sight' && !(far0 && state.w < 900)) || (s.kind === 'subway' && state.level === 3);
     const hit = label[0] < 0 || label[2] > state.w || label[1] < 0 || [...taken, ...used, ...[...icons].filter(([q]) => q !== s).map(([, q]) => q)].some((q) => label[0] < q[2] && label[2] > q[0] && label[1] < q[3] && label[3] > q[1]);
     b.classList.toggle('on', on);
     b.classList.toggle('mute', !wants || (hit && !on));
@@ -352,7 +371,7 @@ function writeStrip() {
   // Chacarita is to the west, so it is on the left, as on a map.
   const side = q.off > 45 ? streets.nearest(q.x, q.z, true) : null, m = side ? Math.round(Math.min(...[near.e.a, near.e.b].map((n, i) => (i ? near.e.long - near.along : near.along) + streets.nodes[n].avenue))) : 0;
   $('s-me').style.left = `${(1 - q.at / streets.avenue) * 100}%`;
-  const street = streets.names[near.e.street].replace('Avenida', 'Av.'), corr = near.e.street === corrientes;
+  const raw = streets.names[near.e.street], corr = near.e.street === corrientes, street = corr ? u.corrientes : raw.startsWith('Avenida ') ? fill(u.avenue, { s: raw.slice(8) }) : raw;
   if (hero.moving) moved = true;
   const text = !moved ? u.hint : [corr ? fill(u.here, { s: street, n: Math.max(100, Math.round(numberAt(q.at) / 100) * 100) }) : street, ...(m > 45 ? [fill(u.off, { d: far(m) })] : [])].join(' · ');
   const all = [text, fill(u.fromBajo, { d: far(q.at) }), fill(u.fromChacarita, { d: far(streets.avenue - q.at) }), tour ? tour.stops[tour.i]?.p.name || u.finish : ''].join('|');
@@ -427,6 +446,7 @@ async function curtain(work) {
 }
 
 // --- words ------------------------------------------------------------------------
+const nameOf = (s) => (s.kind === 'sight' ? t.names[s.id] : s.kind === 'guide' ? t.guide.title : s.name);
 function write() {
   const u = t.ui;
   document.documentElement.lang = t.code; document.title = u.title;
@@ -434,11 +454,15 @@ function write() {
   for (const k of ['plan', 'places', 'more']) $(`b-${k}`).textContent = u[k];
   for (const k of ['left', 'right', 'in', 'out', 'tilt', 'me']) { const b = $(`c-${k}`); b.innerHTML = icon(k); b.title = u[k]; b.setAttribute('aria-label', u[k]); }
   const n = state.night ? 'day' : 'night'; $('c-night').innerHTML = icon(n); $('c-night').title = u[n]; $('c-night').setAttribute('aria-label', u[n]);
+  const s = audio.muted() ? 'soundOn' : 'soundOff'; $('c-sound').innerHTML = icon(s); $('c-sound').title = u[s]; $('c-sound').setAttribute('aria-label', u[s]);
+  $('b-person').innerHTML = icon('person'); $('b-person').title = u.character; $('b-person').setAttribute('aria-label', u.character);
+  $('b-lang').textContent = t.code.toUpperCase(); $('b-lang').title = u.language; $('b-lang').setAttribute('aria-label', `${u.language}: ${t.label}`);
+  $('b-whats').innerHTML = icon('chat'); $('b-whats').title = u.whatsapp; $('b-whats').setAttribute('aria-label', u.whatsapp); $('b-whats').href = `${WHATSAPP}?text=${encodeURIComponent(u.whatsHello)}`;
   canvas.setAttribute('aria-label', u.mapLabel); $('p-close').innerHTML = icon('close'); $('p-close').setAttribute('aria-label', u.close);
   $('s-stop').textContent = u.stop;
   const back = game.plan.start === 'chacarita';
   for (const s of spots) {
-    if (s.kind === 'km') { const p = streets.pointAt(back ? streets.avenue - s.n * 1000 : s.n * 1000); s.x = p.x; s.z = p.z; s.pin.firstChild.textContent = `${s.n} km`; } else { s.pin.firstChild.textContent = s.name; s.pin.setAttribute('aria-label', s.name); }
+    if (s.kind === 'km') { const p = streets.pointAt(back ? streets.avenue - s.n * 1000 : s.n * 1000); s.x = p.x; s.z = p.z; s.pin.firstChild.textContent = kilometres(s.n); } else { s.pin.firstChild.textContent = nameOf(s); s.pin.setAttribute('aria-label', nameOf(s)); }
     s.pin._w = 0;
   }
   heard = ''; writeStrip(); showSpot();
@@ -520,6 +544,10 @@ $('c-in').onclick = () => setLevel(state.level + 1);
 $('c-out').onclick = () => setLevel(state.level - 1);
 $('c-tilt').onclick = () => { state.tilt = 1 - state.tilt; };
 $('c-night').onclick = night;
+$('c-sound').onclick = () => { audio.mute(!audio.muted()); write(); };
+$('b-person').onclick = () => { closeSpot(); showCreator(game); };
+$('b-lang').onclick = () => { closeSpot(); showLanguages(game); };
+for (const kind of ['pointerup', 'keydown']) addEventListener(kind, () => audio.wake(), { capture: true }); // browsers allow sound only after a touch
 $('c-me').onclick = home;
 $('b-plan').onclick = () => { closeSpot(); showPlan(game); };
 $('b-places').onclick = () => { closeSpot(); showPlaces(game); };
@@ -577,25 +605,30 @@ async function start() {
     ...map.landmarks.map((l) => spot({ id: l.id, name: l.name, kind: 'sight', top: l.id === 'obelisco' ? 11.8 : 3 }, undefined, l.at[0] / 10, l.at[1] / 10)),
     ...map.stations.map((s) => spot({ id: `b-${s.name}`, name: s.name, kind: 'subway', top: 0.6 }, s.node, s.at[0] / 10, s.at[1] / 10)),
     ...Array.from({ length: Math.floor(streets.avenue / 1000) }, (_, i) => ({ id: `km${i}`, kind: 'km', n: i + 1, top: 0.2, x: 0, z: 0 })));
-  try { Object.assign(game.plan, JSON.parse(store.get('plan') || 'null') || { stops: game.pizzerias.filter((p) => p.off <= 45).map((p) => p.id) }); } catch { /* start afresh */ }
+  Object.assign(game.plan, kept('plan', { stops: game.pizzerias.filter((p) => p.off <= 45).map((p) => p.id) }));
   readLink();
   resize();
   city = new City(map, streets);
   scene.add(city.group);
-  hero.mesh = stand(RUNNER, true); scene.add(hero.mesh);
+  hero.mesh = stand(game.look, true); scene.add(hero.mesh);
   const rand = rng(Date.now() & 0xffff);
-  for (let i = 0; i < 12; i++) { const mesh = stand({ ...randomLook(rand, { being: false }), robe: ['tunic', 'coat', 'overalls', 'dress', 'kurta'][i % 5], neck: 'none' }); crowd.push({ mesh, walk: true, side: i % 2 ? 1 : -1, speed: 0.9 + rand() * 0.6, phase: rand() * 6 }); scene.add(mesh); }
+  for (let i = 0; i < 12; i++) { const mesh = stand({ ...randomLook(rand, { being: false }), robe: ['tee', 'coat', 'overalls', 'dress', 'kurta'][i % 5], neck: 'none' }); crowd.push({ mesh, walk: true, side: i % 2 ? 1 : -1, speed: 0.9 + rand() * 0.6, phase: rand() * 6 }); scene.add(mesh); }
   for (let i = 0; i < 14; i++) { const mesh = vehicle(i); cars.push({ mesh, speed: i % 3 ? 4.6 + rand() * 1.5 : 3.4 }); scene.add(mesh); }
-  buildPins(); buildStrip(); light();
   const a = byId('guerrin'), q = doorOf(a);
   // Start next to the Obelisco end of the pizza district, on the avenue itself.
   put(q.x + 9, q.z - 0.2);
   const first = streets.nearest(hero.x, hero.z, true); put(first.x, first.z);
+  // Fede waits on the pavement, a few steps from there.
+  const near = streets.nearest(hero.x - 2.2, hero.z, true), [ax, az] = near.e.line[near.k], [bx, bz] = near.e.line[near.k + 1], l = Math.hypot(bx - ax, bz - az), side = (bx > ax ? 1 : -1) * (near.e.half - 0.55);
+  fede = Object.assign(spot({ id: 'fede', kind: 'guide', top: 1.35 }, undefined, near.x + ((bz - az) / l) * side, near.z - ((bx - ax) / l) * side), { mesh: stand(GUIDE) });
+  fede.mesh.position.set(fede.x, KERB, fede.z); fede.mesh.scale.setScalar(0.95); scene.add(fede.mesh); spots.push(fede);
+  buildPins(); buildStrip(); light();
   Object.assign(state, { x: hero.x, z: hero.z, zoom: zoomFor(state.level) });
   drawRoute(); write();
   city.build(state.x, state.z, 90, 99);
   requestAnimationFrame(frame);
   $('fade').classList.add('off');
+  if (!store.get('met')) showWelcome(game);
 }
 Object.assign(game, { state, hero, streets: () => streets, city: () => city, renderer }); // handy from the console and for tests
 window.muzza = game;

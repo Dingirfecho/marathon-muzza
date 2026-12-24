@@ -179,3 +179,58 @@ dialog a{color:var(--red)}
 }
 @media(max-height:520px) and (min-width:701px){body{font-size:16px}#subtitle,#s-here{display:none}h1{font-size:22px}#info{max-height:58dvh}#i-face{width:72px;height:72px}#s-line{padding-top:12px}}
 @media(prefers-reduced-motion:reduce){#fade{transition:none}}
+
+/* Language, character and WhatsApp */
+#quick{display:flex;gap:6px}
+#quick .win{width:46px;height:46px;padding:0!important;display:grid;place-items:center;font:700 17px/1 var(--head)}
+#b-whats{background:linear-gradient(#2c9b5b,#14693a);color:#fff;text-decoration:none}
+.whats{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;background:#17713f!important;color:#fff!important;border:1.5px solid var(--edge);font-weight:700;line-height:1.2;text-decoration:none}
+#menu{max-width:none}
+
+/* Fede */
+.pin.guide span{background:#17713f}
+.hello{display:grid;grid-template-columns:190px 1fr;gap:20px;align-items:center}
+.hello canvas{width:190px;height:250px;background:radial-gradient(circle at 50% 40%,#2c7a61,#123d32);border:2px solid var(--edge);box-shadow:0 0 0 2px var(--gold)}
+.hello .big{font-size:24px;font-weight:700;line-height:1.2}
+.langs{margin-bottom:14px}.langs .act{padding:4px 11px;font-size:16px}
+.act[aria-pressed=true]{background:var(--green);color:#fff3d6}
+.words{margin:0;display:grid;gap:2px}.words dt{font-weight:700}.words dd{margin:0 0 8px}
+
+/* Saving and exporting */
+.keep{border-top:2px solid #8d6f4966;margin-top:20px}
+.keep .row{margin:6px 0 10px}
+input[type=text]{font:inherit;color:inherit;background:#fffaf0;border:1.5px solid var(--edge);padding:8px 12px;min-height:44px;width:min(320px,100%);border-radius:0}
+.keep .row input{flex:1 1 200px}
+label.name,.field>label{font-weight:700;color:var(--red);display:block}
+.saved{margin-bottom:10px}.saved li{display:flex;gap:6px}.saved button span{display:block;font-weight:400;font-size:16px;color:var(--soft)}
+.saved .del{width:auto;flex:none;color:var(--red);font-size:16px}
+
+/* The character */
+#panel:has(#look){width:min(900px,calc(100vw - 24px))}
+#look{display:grid;grid-template-columns:230px 1fr;gap:8px 24px}
+#stand{position:sticky;top:0;align-self:start;display:grid;gap:8px}
+#stand canvas{width:230px;height:300px;background:radial-gradient(circle at 50% 40%,#2c7a61,#123d32);border:2px solid var(--edge);box-shadow:0 0 0 2px var(--gold);touch-action:pan-y;cursor:grab}
+#look-form fieldset{margin-bottom:12px}
+.side{display:grid;gap:8px;align-content:start}
+.tabs{display:flex;gap:6px;position:sticky;top:-22px;z-index:1;padding:4px 0 10px;background:#e2d1ab}
+.tabs button{flex:1 1 auto;padding:8px 10px;background:#fdf3d399;border:1.5px solid var(--shade)}
+.tabs button[aria-pressed=true]{background:var(--red);border-color:var(--edge);color:#fff3d6}
+#look-form .chips label span{padding:8px 12px}
+.gallery .chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr))}
+#look-form .gallery .chips span{padding:4px 4px 6px;height:100%;display:grid;justify-items:center;align-content:start;gap:4px;text-align:center;font-size:15px;line-height:1.15;overflow-wrap:anywhere}
+.gallery canvas{background:radial-gradient(circle at 50% 40%,#5a9a83,#1f5747);width:66px;height:auto}
+#look-form .chips .dot{width:40px;height:40px;padding:0;margin:2px;border-radius:50%;background:var(--c)}
+.chips input:checked+.dot{background:var(--c);box-shadow:0 0 0 3px var(--paper),0 0 0 6px var(--red)}
+
+@media(max-width:1000px) and (min-width:701px){#subtitle{display:none}#menu{max-width:calc(100vw - 330px)}}
+@media(max-width:700px){
+  #quick{position:fixed;top:var(--t);right:var(--r);gap:5px}
+  #quick .win{width:44px;height:44px}
+  #banner{max-width:calc(100vw - 184px);height:60px;display:grid;align-items:center;padding:4px 12px}h1{font-size:20px}#subtitle{display:none}
+  #camera{grid-template-columns:repeat(8,1fr);gap:4px}
+  .hello{grid-template-columns:104px 1fr;gap:12px;align-items:start}.hello canvas{width:104px;height:137px}.hello .big{font-size:20px}
+  #look{grid-template-columns:1fr}
+  #stand{grid-template-columns:120px 1fr;z-index:2;background:var(--paper);padding-bottom:8px;top:-16px}
+  #stand canvas{width:120px;height:156px}
+  .tabs{top:148px;gap:4px}.tabs button{padding:8px 3px;font-size:15px}
+}

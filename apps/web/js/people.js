@@ -22,7 +22,8 @@ export const COUTURE = ['cocoon', 'puffer', 'shoulders', 'sculpt', 'ruff', 'bow'
 export const PATTERNS = ['plain', 'stripes', 'bands', 'dots'];
 export const LEGS = ['fitted', 'wide', 'balloon', 'shorts', 'skirt'];
 export const SHOES = ['boots', 'sandals', 'bare', 'curled', 'platform', 'tall'];
-export const HATS = ['none', 'flowers', 'felt', 'hood', 'mask', 'fur', 'turban', 'straw', 'wool', 'circlet', 'ears', 'wide'];
+export const HATS = ['none', 'flowers', 'felt', 'hood', 'mask', 'fur', 'turban', 'straw', 'wool', 'circlet', 'ears', 'wide', 'chef'];
+export const HOLDS = ['none', 'slice'];
 export const FACES = ['none', 'glasses', 'visor', 'earrings', 'paint', 'dot'];
 export const NECKS = ['none', 'khata', 'scarf', 'pearls', 'coral', 'gau'];
 export const BACKS = ['none', 'cape', 'ribbon', 'pack', 'parasol'];
@@ -60,8 +61,8 @@ const heroMat = new MeshLambertMaterial({ vertexColors: true, transparent: true 
 
 // Large dark eyes, brows and a small mouth; no nose, as in the tactics games of the time.
 function face(cfg) {
-  const skin = SKINS[cfg.skin], brow = HAIRS[cfg.hairColor], kind = BEINGS[cfg.being].face, eye = EYES[cfg.eyes];
-  const beast = kind === 'beast' || kind === 'fierceBeast', fierce = kind === 'fierce' || kind === 'fierceBeast', id = [BEINGS[cfg.being].patch, skin, brow, eye, cfg.form, cfg.lady, cfg.closed, cfg.stubble, kind, cfg.face === 'paint'].join();
+  const skin = SKINS[cfg.skin], brow = cfg.browTone || HAIRS[cfg.hairColor], kind = BEINGS[cfg.being].face, eye = EYES[cfg.eyes];
+  const beast = kind === 'beast' || kind === 'fierceBeast', fierce = kind === 'fierce' || kind === 'fierceBeast', id = [BEINGS[cfg.being].patch, skin, brow, eye, cfg.form, cfg.lady, cfg.closed, cfg.stubble, kind, cfg.face === 'paint', cfg.beard === 'short', cfg.beardTone, cfg.hairTone].join();
   if (faceMats[id]) return faceMats[id];
   const c = canvas(512, 256), g = c.getContext('2d');
   g.fillStyle = skin; g.fillRect(0, 0, 512, 256);
@@ -101,6 +102,16 @@ function face(cfg) {
     g.strokeStyle = beast ? '#2b1a2466' : brow; g.lineWidth = heavy; g.beginPath(); g.moveTo(x - 12, Y - 32 - tilt * 0.6); g.lineTo(x + 12, Y - 32 + tilt * 0.6); g.stroke();
   }
   if (!beast) {
+  if (cfg.beard === 'short') {
+    const tone = cfg.beardTone || HAIRS[cfg.hairColor], edge = new Path2D();
+    edge.moveTo(X - 100, Y - 16); edge.lineTo(X - 76, Y - 16); edge.quadraticCurveTo(X - 72, Y + 14, X - 46, Y + 26); edge.quadraticCurveTo(X - 28, Y + 34, X - 20, Y + 28); edge.quadraticCurveTo(X - 10, Y + 22, X, Y + 25);
+    edge.quadraticCurveTo(X + 10, Y + 22, X + 20, Y + 28); edge.quadraticCurveTo(X + 28, Y + 34, X + 46, Y + 26); edge.quadraticCurveTo(X + 72, Y + 14, X + 76, Y - 16); edge.lineTo(X + 100, Y - 16); edge.lineTo(X + 100, 256); edge.lineTo(X - 100, 256); edge.closePath();
+    g.fillStyle = tone; g.fill(edge); g.save(); g.clip(edge);
+    const r = rng(7); g.lineWidth = 1.6;
+    for (let i = 0; i < 520; i++) { const x = X + (r() - 0.5) * 200, y = Y - 16 + r() * 130; g.strokeStyle = r() < 0.5 ? '#2b1a2440' : '#ffffff55'; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (x - X) * 0.05, y + 7 + r() * 5); g.stroke(); }
+    g.restore();
+    g.fillStyle = '#a8564c'; g.beginPath(); g.ellipse(X, Y + 37.5, 11, 3.6, 0, 0, 7); g.fill();
+  }
   g.strokeStyle = '#7a4a3a55'; g.lineWidth = 3; g.beginPath(); g.moveTo(X - 2, Y + 19); g.lineTo(X + 3, Y + 21); g.stroke();
   g.strokeStyle = '#8b3f3a'; g.lineWidth = 3.8; g.beginPath(); g.moveTo(X - 9, Y + 36); g.quadraticCurveTo(X, Y + (fierce ? 34 : 42), X + 9, Y + 36); g.stroke();
   }
@@ -122,10 +133,10 @@ function skull(g, X, Y, closed) {
 
 const HEAD = 0.235; // radius
 function hairAndHat(k, cfg, gems) {
-  const col = HAIRS[cfg.hairColor], R = HEAD, hat = cfg.hat, h = cfg.hair;
+  const col = cfg.hairTone || HAIRS[cfg.hairColor], R = HEAD, hat = cfg.hat, h = cfg.hair;
   const strand = (v, a) => 0.72 + v * 0.36 + Math.sin(a * 13) * 0.07;
   const o = { shade: strand };
-  if (h === 'mohawk') { if (!['felt', 'hood', 'helmet', 'fur', 'turban', 'straw', 'wool', 'wide'].includes(hat)) for (let i = 0; i < 8; i++) { const a = 0.75 - i * 0.36; k.add(new CylinderGeometry(0.006, 0.062, 0.2, 7), { at: [0, Math.cos(a) * 0.29, Math.sin(a) * 0.29], turn: [a - 0.25, 0, 0], size: [0.62, 1, 1.25], color: col, ...o }); } }
+  if (h === 'mohawk') { if (!['felt', 'hood', 'helmet', 'fur', 'turban', 'straw', 'wool', 'wide', 'chef'].includes(hat)) for (let i = 0; i < 8; i++) { const a = 0.75 - i * 0.36; k.add(new CylinderGeometry(0.006, 0.062, 0.2, 7), { at: [0, Math.cos(a) * 0.29, Math.sin(a) * 0.29], turn: [a - 0.25, 0, 0], size: [0.62, 1, 1.25], color: col, ...o }); } }
   else if (h === 'veil') {
     k.add(new SphereGeometry(R * 1.13, 26, 14, -0.6, Math.PI + 1.2, 0, Math.PI * 0.86), { color: CLOTHS[cfg.trim], turn: [0, Math.PI, 0], size: [1, 1, 1.02] });
     k.add(new SphereGeometry(R * 1.13, 26, 14, 0, Math.PI * 2, 0, Math.PI * 0.32), { color: CLOTHS[cfg.trim], turn: [-0.1, 0, 0] });
@@ -135,15 +146,18 @@ function hairAndHat(k, cfg, gems) {
     k.add(new SphereGeometry(R * 1.1, 26, 14, 0, Math.PI * 2, 0, Math.PI * 0.36), { size: [1, 1, 1.02], color: col, turn: [-0.24, 0, 0], ...o });
     k.add(new SphereGeometry(R * 1.1, 26, 14, 0.18, Math.PI - 0.36, 0, Math.PI * (h === 'short' || h === 'topknot' ? 0.68 : 0.76)), { color: col, turn: [0, Math.PI, 0], ...o });
     // fringe
-    if (!['felt', 'helmet', 'fur', 'turban', 'wool'].includes(hat) && !(hat === 'none' && ['spire', 'warHelmet', 'cone'].some((q) => BEINGS[cfg.being].parts?.includes(q)))) for (const [x, len, tip] of [[-0.14, 0.13, -0.05], [-0.07, 0.115, -0.03], [0.01, 0.1, 0.02], [0.085, 0.12, 0.04], [0.15, 0.14, 0.05]]) {
+    if (cfg.tousled) for (let i = 0; i < 80; i++) { // wavy locks swept up and to one side, clear of the forehead
+      const a = i * 2.4, out = 0.265 * Math.sqrt(i / 80), x = Math.sin(a) * out, z = Math.cos(a) * out * 0.92 - 0.02, y = Math.sqrt(Math.max(0.004, R * R * 1.13 - x * x - z * z)), w = 0.03 + Math.sin(i * 1.9) * 0.03, h = 0.028 + (i % 5) * 0.004;
+      k.ball([x * 1.04 + w * 0.3, y + h * 0.4, z * 1.03 + 0.008], [0.026, 0.062, 0.036], i % 4 ? col : '#a09ea2', { turn: [0.75 + Math.cos(i) * 0.25, 0, -x * 4 - 0.35 - Math.sin(i * 1.9) * 0.45], shade: (v) => 0.66 + v * 0.46 });
+    } else if (!['felt', 'helmet', 'fur', 'turban', 'wool', 'chef'].includes(hat) && !(hat === 'none' && ['spire', 'warHelmet', 'cone'].some((q) => BEINGS[cfg.being].parts?.includes(q)))) for (const [x, len, tip] of [[-0.14, 0.13, -0.05], [-0.07, 0.115, -0.03], [0.01, 0.1, 0.02], [0.085, 0.12, 0.04], [0.15, 0.14, 0.05]]) {
       const y = 0.17 - Math.abs(x) * 0.25;
       k.add(new CylinderGeometry(0.052, 0.006, len, 8), { at: [x + tip * 0.3, y - len * 0.28, Math.sqrt(Math.max(0, R * R * 1.12 - x * x - y * y * 0.8)) + 0.005], turn: [0.42, 0, tip * 3], size: [1.15, 1, 0.55], color: col, ...o });
     }
     const low = h === 'short' || h === 'topknot' ? -0.03 : -0.13;
     for (const s of [-1, 1]) for (const [z, w] of [[0.1, 0.03], [0.055, 0.036]]) k.limb([s * R * 0.99, low, z], [s * R * 0.86, 0.15, z - 0.005], 0.006, w, col);
   }
-  const covered = ['felt', 'hood', 'helmet', 'crown', 'fur', 'turban', 'straw', 'wool', 'wide'].includes(hat) || (hat === 'none' && ['tiara', 'spire', 'warHelmet', 'skullCrown', 'cone'].some((q) => BEINGS[cfg.being].parts?.includes(q)));
-  if (h === 'short' && !covered) for (let i = 0; i < 9; i++) {
+  const covered = ['felt', 'hood', 'helmet', 'crown', 'fur', 'turban', 'straw', 'wool', 'wide', 'chef'].includes(hat) || (hat === 'none' && ['tiara', 'spire', 'warHelmet', 'skullCrown', 'cone'].some((q) => BEINGS[cfg.being].parts?.includes(q)));
+  if (h === 'short' && !covered && !cfg.tousled) for (let i = 0; i < 9; i++) {
     const a = (i / 9) * Math.PI * 2;
     k.add(new CylinderGeometry(0.004, 0.06, 0.13, 7), { at: [Math.sin(a) * 0.13, 0.2, Math.cos(a) * 0.13 - 0.03], turn: [Math.cos(a) * 0.9 - 0.2, 0, -Math.sin(a) * 0.9], color: col, ...o });
   }
@@ -180,7 +194,10 @@ function hairAndHat(k, cfg, gems) {
   if (cfg.beard === 'moustache' || cfg.beard === 'braided') for (const s of [-1, 1]) { k.limb([s * 0.008, -0.075, 0.232], [s * 0.075, -0.09, 0.215], 0.02, 0.014, col); k.limb([s * 0.075, -0.09, 0.215], [s * 0.105, -0.068, 0.2], 0.013, 0.004, col); }
   if (cfg.beard === 'goatee') k.add(new CylinderGeometry(0.055, 0.006, 0.15, 10), { at: [0, -0.22, 0.17], turn: [-0.1, 0, 0], size: [1, 1, 0.7], color: col, ...o });
   if (cfg.beard === 'braided') { k.add(new SphereGeometry(R * 1.06, 18, 8, 0, Math.PI, Math.PI * 0.62, Math.PI * 0.3), { color: col, ...o }); for (const s of [-1, 1]) { for (let i = 0; i < 4; i++) k.ball([s * 0.06, -0.24 - i * 0.055, 0.17], [0.045 - i * 0.005, 0.036, 0.036], col); k.ball([s * 0.06, -0.44, 0.17], [0.03, 0.022, 0.03], '#e0ab3e'); } }
-  if (cfg.beard === 'short') k.add(new SphereGeometry(R * 1.05, 18, 8, 0, Math.PI, Math.PI * 0.64, Math.PI * 0.26), { color: col, ...o });
+  if (cfg.beard === 'short') { // cheeks, chin and moustache, with the mouth in view
+    const c = cfg.beardTone || col; // the cheeks are painted on the face; this gives the chin its weight
+    k.add(new SphereGeometry(R * 1.07, 30, 8, Math.PI * 0.12, Math.PI * 0.76, Math.PI * 0.755, Math.PI * 0.17), { color: c, shade: (v, a) => 0.9 + v * 0.1 + Math.sin(a * 29) * 0.05 });
+  }
   if (cfg.beard === 'long') k.add(new CylinderGeometry(0.13, 0.012, 0.32, 12), { at: [0, -0.26, 0.15], turn: [-0.12, 0, 0], size: [1, 1, 0.5], color: col, ...o });
 
   const trim = CLOTHS[cfg.trim];
@@ -205,6 +222,11 @@ function hairAndHat(k, cfg, gems) {
   }
   if (hat === 'fur') { k.turned([[0.24, 0.12], [0.25, 0.26], [0.17, 0.35], [0, 0.38]], trim); for (let i = 0; i < 18; i++) { const a = (i / 18) * 6.283; k.ball([Math.sin(a) * 0.262, 0.125, Math.cos(a) * 0.262], [0.062, 0.066, 0.062], '#a9764a', { shade: (v) => 0.78 + v * 0.32 }); } for (const s of [-1, 1]) for (let i = 0; i < 3; i++) k.ball([s * 0.262, 0.03 - i * 0.08, 0.0], [0.045, 0.055, 0.065], '#a9764a'); }
   if (hat === 'turban') { for (let i = 0; i < 4; i++) k.add(new TorusGeometry(0.235 - i * 0.034, 0.064, 10, 28), { at: [0, 0.135 + i * 0.058, -0.02], turn: [Math.PI / 2 + (i % 2 ? 0.16 : -0.16), (i % 2 ? 0.14 : -0.14), 0], color: trim, shade: (v, a) => 0.86 + Math.cos(a * 6) * 0.1 }); k.ball([0, 0.34, -0.02], [0.13, 0.05, 0.13], trim); gems.ball([0, 0.2, 0.275], [0.03, 0.038, 0.016], '#2fa39b'); }
+  if (hat === 'chef') { // the tall white hat of the pizza oven, with a coloured band
+    k.turned([[0.262, 0.06], [0.275, 0.075], [0.272, 0.2], [0.255, 0.215]], '#f6f1e6'); k.turned([[0.276, 0.075], [0.281, 0.085], [0.28, 0.115], [0.275, 0.12]], trim);
+    for (let i = 0; i < 7; i++) { const a = (i / 7) * 6.283; k.ball([Math.sin(a) * 0.17, 0.27, Math.cos(a) * 0.17], [0.13, 0.105, 0.13], '#fbf7ee'); }
+    k.ball([0, 0.32, 0], [0.19, 0.1, 0.19], '#ffffff');
+  }
   if (hat === 'straw') { k.turned([[0.43, 0.09], [0.435, 0.105], [0.25, 0.22], [0.02, 0.4], [0, 0.41]], '#d8b46a', { shade: (v, a) => 0.86 + Math.cos(a * 24) * 0.08 + v * 0.1 }); for (const s of [-1, 1]) k.limb([s * 0.06, -0.25, 0.14], [s * 0.25, 0.12, 0.03], 0.009, 0.009, trim); }
   if (hat === 'wool') { k.add(new SphereGeometry(R * 1.17, 26, 14, 0, Math.PI * 2, 0, Math.PI * 0.4), { color: trim, turn: [-0.12, 0, 0], shade: (v, a) => 0.88 + Math.cos(a * 20) * 0.08 }); k.add(new TorusGeometry(0.255, 0.034, 8, 30), { at: [0, 0.085, -0.01], turn: [Math.PI / 2 - 0.12, 0, 0], color: '#f4f0ea' }); k.ball([0, 0.33, -0.05], 0.066, '#f4f0ea'); }
   if (hat === 'circlet') { k.add(new TorusGeometry(R * 1.1, 0.013, 8, 32), { at: [0, 0.09, 0], turn: [Math.PI / 2 - 0.1, 0, 0], color: '#e8b742' }); gems.ball([0, 0.115, R * 1.13], [0.026, 0.036, 0.018], STONES[cfg.stone]); for (const s of [-1, 1]) gems.ball([s * 0.09, 0.1, R * 1.05], 0.014, '#fbf6ec'); }
@@ -226,7 +248,7 @@ export function person(cfg, { hero = false } = {}) {
   const c = { ...DEFAULT, ...cfg };
   if (cfg.lady && !cfg.form) c.form = 'f';
   if (!BEINGS[c.being]) c.being = 'human';
-  const main = CLOTHS[c.color], trim = CLOTHS[c.trim], low = CLOTHS[c.low], shoe = CLOTHS[c.shoe], skin = SKINS[c.skin], hair = HAIRS[c.hairColor], wide = [0.9, 1, 1.12][c.build];
+  const main = CLOTHS[c.color], trim = CLOTHS[c.trim], low = CLOTHS[c.low], shoe = CLOTHS[c.shoe], skin = SKINS[c.skin], hair = c.hairTone || HAIRS[c.hairColor], wide = [0.9, 1, 1.12][c.build];
   c.stubble = c.hair === 'shaved' && !BEINGS[c.being].face && c.being !== 'phitakhon';
   const parts = {}, root = new Group(), body = new Group();
   root.add(body);
@@ -273,7 +295,7 @@ export function person(cfg, { hero = false } = {}) {
     }
     if (s < 0 && c.mala !== false && !c.spear) a.add(new OctahedronGeometry(1), { at: [-0.043, -0.29, 0.045], size: [0.034, 0.066, 0.034], color: STONES[c.stone], shade: (v) => 0.85 + v * 0.35 });
     if (s < 0 && c.spear) { a.limb([-0.05, -0.62, 0.05], [-0.05, 0.62, 0.05], 0.014, 0.014, '#7a4e30'); a.add(new CylinderGeometry(0.002, 0.04, 0.17, 6), { at: [-0.05, 0.7, 0.05], size: [1, 1, 0.4], color: '#dfe5ee' }); a.ball([-0.05, 0.6, 0.05], [0.03, 0.025, 0.03], '#c0392f'); }
-    if (c.holds && s < 0) held(a, c.holds);
+    if (c.holds && c.holds !== 'none' && s < 0) held(a, c.holds);
     put(s < 0 ? 'armR' : 'armL', a, [s * (c.form === 'm' ? 0.176 : 0.165) * wide, 0.715, 0]);
   }
   bodyParts(c.being, () => new Clay(), put, { skin, hair, main, trim });
@@ -314,6 +336,12 @@ export function person(cfg, { hero = false } = {}) {
 
 function held(a, what) {
   const at = [-0.05, -0.3, 0.1];
+  if (what === 'slice') { // a slice of muzza with two olives, held by the crust
+    const q = { turn: [0.5, Math.PI, 0] }, y = -0.27;
+    a.add(new CylinderGeometry(0.125, 0.125, 0.022, 3), { at: [-0.04, y, 0.17], ...q, color: '#f4c84f' }); a.add(new CylinderGeometry(0.128, 0.122, 0.016, 3), { at: [-0.04, y - 0.014, 0.165], ...q, color: '#c98b3a' });
+    a.limb([-0.155, y + 0.035, 0.115], [0.075, y + 0.035, 0.115], 0.024, 0.024, '#b9742f');
+    for (const [x, z] of [[-0.07, 0.15], [-0.015, 0.175]]) a.ball([x, y + 0.045 - (z - 0.12) * 0.5, z], [0.02, 0.013, 0.02], '#5f7a34');
+  }
   if (what === 'staff') { a.limb([-0.05, -0.6, 0.06], [-0.05, 0.42, 0.06], 0.016, 0.014, '#7a4e30'); a.ball([-0.05, 0.44, 0.06], 0.035, '#e0ab3e'); }
   if (what === 'lute') { a.ball([0.05, -0.2, 0.19], [0.1, 0.12, 0.05], '#a5633a'); a.limb([0.08, -0.12, 0.2], [0.27, 0.22, 0.2], 0.022, 0.016, '#6d3b2a'); }
   if (what === 'book') a.add(new CylinderGeometry(0.1, 0.1, 0.05, 4), { at: [0.03, -0.24, 0.16], turn: [0.5, 0.78, 0], size: [1.4, 1, 0.8], color: '#d9992b' });

@@ -1,9 +1,18 @@
 // The windows: planning the marathon, the list of pizzerias, language and credits.
 import { LANGS, t } from './i18n.js';
-import { $, button, el } from './dom.js';
+import { $, button, el, store } from './dom.js';
+import { showCreator } from './creator.js';
+import { GUIDE, whatsapp } from './guide.js';
+import { portrait } from './studio.js';
+import { backup, gpx, hosted, poster, restore, saveFile } from './keep.js';
+import * as audio from './audio.js';
 
 const panel = $('panel');
-function show(title, ...body) {
+let onClose = null;
+panel.addEventListener('close', () => { const f = onClose; onClose = null; f?.(); });
+export const whenClosed = (f) => { onClose = f; };
+export const close = () => panel.close();
+export function show(title, ...body) {
   $('p-title').textContent = title;
   $('p-body').replaceChildren(...body.filter(Boolean));
   if (!panel.open) panel.showModal();
@@ -15,10 +24,11 @@ panel.addEventListener('pointerdown', (e) => { pressed = e.target; });
 panel.addEventListener('click', (e) => { if (e.target === panel && pressed === panel) panel.close(); });
 
 export const fill = (text, data) => text.replace(/\{(\w+)\}/g, (_, k) => data[k]);
-const number = (n, digits) => new Intl.NumberFormat(t.code === 'es' ? 'es-AR' : t.code, { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(n);
-/** 480 m, 1,5 km */
-export const far = (m) => (m < 950 ? `${number(Math.max(0, Math.round(m / 10) * 10), 0)} m` : `${number(m / 1000, 1)} km`);
-const time = (m) => { const min = Math.round(m / 5000 * 60 / 5) * 5, h = Math.floor(min / 60); return h ? `${h} h ${min % 60 ? `${min % 60} min` : ''}`.trim() : `${min} min`; };
+const number = (n, digits, unit) => new Intl.NumberFormat(t.code === 'es' ? 'es-AR' : t.code, { style: 'unit', unit, unitDisplay: 'short', minimumFractionDigits: digits, maximumFractionDigits: digits }).format(n);
+/** 480 m, 1,5 km, with the units of the language */
+export const far = (m) => (m < 950 ? number(Math.max(0, Math.round(m / 10) * 10), 0, 'meter') : number(m / 1000, 1, 'kilometer'));
+export const kilometres = (n) => number(n, 0, 'kilometer');
+export const time = (m) => { const min = Math.round(m / 5000 * 60 / 5) * 5, h = Math.floor(min / 60); return [h && number(h, 0, 'hour'), (min % 60 || !h) && number(min % 60, 0, 'minute')].filter(Boolean).join(' '); };
 
 export function where(p) {
   const bits = [p.address, fill(t.ui.since, { y: p.year })];
@@ -81,24 +91,86 @@ export function showPlan(game) {
     r.stops.forEach((s) => li(s.p.name, s.at));
     if (plan.whole) li(t.ui[plan.start === 'bajo' ? 'chacarita' : 'bajo'], r.long);
     const row = el('div', '', 'row'), copy = button(t.ui.copy, async () => { try { await navigator.clipboard.writeText(game.link()); copy.textContent = t.ui.copied; } catch { prompt(t.ui.copy, game.link()); } }, 'act');
-    row.append(button(t.ui.run, () => { panel.close(); game.run(); }, 'act main'), copy);
+    row.append(button(t.ui.run, () => { panel.close(); game.run(); }, 'act main'));
+    if (!hosted) row.append(copy); // inside a preview the address of the page is not one that can be shared
     const links = el('p', '', 'stages');
     game.stages(r).forEach((href, i) => { const a = el('a', fill(t.ui.stage, { n: i + 1 })); a.href = href; a.target = '_blank'; a.rel = 'noopener'; links.append(a, ' '); });
     side.replaceChildren(total, el('p', `${fill(t.ui.count, { n: r.stops.length })} · ${fill(t.ui.walk, { t: time(r.long) })}`, 'note'), row, el('h3', t.ui.order), ol, links);
   }
   result();
   body.append(left, side);
-  show(t.ui.plan, body);
+  show(t.ui.plan, body, keeping(game));
+}
+
+/** Saved marathons, and files to take away. */
+function keeping(game) {
+  const u = t.ui, box = el('section', '', 'keep'), name = el('input'), label = el('label', u.planName, 'name'), said = el('p', '', 'note'), list = el('ul', '', 'list saved');
+  Object.assign(name, { type: 'text', id: 'plan-name', maxLength: 40, autocomplete: 'off', placeholder: u.myPlan, value: game.plan.name || '' });
+  label.htmlFor = name.id; said.setAttribute('role', 'status');
+  name.oninput = () => game.nameIt(name.value.trim());
+  const title = () => name.value.trim() || u.myPlan, file = (ext) => `${title().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{M}\p{N}]+/gu, '-').replace(/^-|-$/g, '').toLowerCase() || 'muzza'}.${ext}`;
+  const offer = (text, ext, make, needsStops) => button(text, async () => {
+    said.textContent = '';
+    if (needsStops && !game.route().stops.length) { said.textContent = u.pick; return; }
+    try { await saveFile(file(ext), await make()); } catch (e) { if (e?.code !== 'declined' && e?.name !== 'AbortError') said.textContent = u.failed; }
+  }, 'act');
+  const fill_ = () => list.replaceChildren(...game.saved.map((s) => {
+    const li = el('li'), open = button('', () => { game.setPlan({ name: s.name, start: s.start, whole: s.whole, stops: [...s.stops] }); showPlan(game); }), del = button(u.del, () => { if (!del.dataset.sure) { del.dataset.sure = 1; del.textContent = u.sure; return; } game.setSaved(game.saved.filter((o) => o !== s)); fill_(); }, 'del');
+    open.append(el('b', s.name), el('span', `${far(s.long)} · ${fill(u.count, { n: s.stops.length })}`)); open.setAttribute('aria-label', `${u.load}: ${s.name}`);
+    li.append(open, del); return li;
+  }));
+  const save = button(u.save, () => {
+    const r = game.route();
+    if (!r.stops.length) { said.textContent = u.pick; return; }
+    const { start, whole, stops } = game.plan;
+    game.setSaved([{ name: title(), start, whole, stops: [...stops], long: r.long }, ...game.saved.filter((s) => s.name !== title())]);
+    said.textContent = u.savedOk; fill_();
+  }, 'act main');
+  const pick = el('input'); Object.assign(pick, { type: 'file', accept: '.json,application/json', hidden: true });
+  pick.onchange = async () => { const f = pick.files[0]; pick.value = ''; if (!f) return; let ok = false; try { ok = restore(game, JSON.parse(await f.text())); } catch { /* not one of ours */ } if (ok) showPlan(game); $('p-body').querySelector('.keep [role=status]').textContent = ok ? u.restored : u.badFile; };
+  const row = el('div', '', 'row'), files = el('div', '', 'row');
+  row.append(name, save);
+  files.append(offer(u.image, 'png', () => poster(game, title()), true), ...(hosted ? [] : [offer(u.gpx, 'gpx', () => gpx(game, title()), true)]), offer(u.backup, 'json', () => backup(game)), button(u.restore, () => pick.click(), 'act'), pick);
+  fill_();
+  box.append(el('h3', u.keep), label, row, list, files, said, el('p', u.keepNote, 'note'));
+  return box;
+}
+
+/** Fede says hello and tells why this map exists. */
+export function showWelcome(game) {
+  const g = t.guide, box = el('div', '', 'hello'), c = el('canvas'), words = el('div'), row = el('div', '', 'row'), langs = el('div', '', 'chips langs');
+  c.width = 380; c.height = 500; c.setAttribute('aria-hidden', 'true');
+  for (const l of LANGS) { const b = button(l.label, async () => { await game.setLang(l.code); showWelcome(game); }, 'act'); b.lang = l.code; b.setAttribute('aria-pressed', String(l.code === t.code)); langs.append(b); }
+  row.append(button(g.start, close, 'act main'), button(g.make, () => showCreator(game), 'act'), whatsapp());
+  words.append(el('p', g.hello, 'big'), el('p', g.why), el('p', g.how), row);
+  box.append(c, words);
+  store.set('met', '1');
+  show(g.title, langs, box);
+  portrait(c, GUIDE, true);
+}
+
+function showMusic(game) {
+  const c = el('div', '', 'chips');
+  for (const k of [...audio.TUNES, 'silence']) {
+    const l = el('label'), i = el('input'); i.type = 'radio'; i.name = 'tune'; i.checked = audio.muted() ? k === 'silence' : k === audio.tune();
+    i.onchange = () => { if (k === 'silence') audio.mute(true); else audio.play(k); game.write(); };
+    l.append(i, el('span', t.tunes[k] || t.ui.silence)); c.append(l);
+  }
+  show(t.ui.music, c);
 }
 
 export function showMore(game) {
   const ul = el('ul', '', 'list');
-  for (const [k, go] of [['language', () => showLanguages(game)], ['about', showAbout]]) { const li = el('li'); li.append(button(t.ui[k], go)); ul.append(li); }
-  show(t.ui.more, ul);
+  for (const [k, go] of [['again', () => showWelcome(game)], ['character', () => showCreator(game)], ['music', () => showMusic(game)], ['language', () => showLanguages(game)], ['about', showAbout]]) { const li = el('li'); li.append(button(t.ui[k] || t.guide[k], go)); ul.append(li); }
+  show(t.ui.more, ul, whatsapp());
 }
-function showLanguages(game) {
+export function showLanguages(game) {
   const ul = el('ul', '', 'list');
   for (const l of LANGS) { const li = el('li'), b = button(l.label, async () => { await game.setLang(l.code); panel.close(); }); b.lang = l.code; if (l.code === t.code) b.setAttribute('aria-current', 'true'); li.append(b); ul.append(li); }
   show(t.ui.language, ul);
 }
-function showAbout() { show(t.ui.about, ...t.about.map((x) => el('p', x))); }
+function showAbout() {
+  const dl = el('dl', '', 'words');
+  for (const [w, x] of t.words) dl.append(el('dt', w), el('dd', x));
+  show(t.ui.about, ...t.about.map((x) => el('p', x)), el('h3', t.ui.words), dl);
+}

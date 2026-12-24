@@ -17,6 +17,10 @@ Después, abrir `http://localhost:8000/apps/web/`.
 - Se camina por la avenida y sus desvíos. La tira de abajo dice a cuántos kilómetros estás del Bajo y de Chacarita.
 - Cada pizzería tiene su ficha, con dirección, año, distancias y enlace a Google Maps.
 - "Armar maratón" ordena las paradas elegidas, calcula los kilómetros reales por la calle y arma un enlace para compartir.
+- Fede, de AI-Q.FIT, recibe a quien entra y cuenta por qué existe el mapa.
+- Cada persona arma su personaje, que se guarda en el navegador.
+- Las maratones se guardan con nombre y se exportan como imagen, recorrido GPX o copia de seguridad.
+- Suenan un tango, una milonga y un vals originales, sintetizados en el navegador.
 - Está en español, inglés, portugués, francés, griego e hindi.
 
 ## Qué hay en cada archivo
@@ -27,6 +31,10 @@ En `apps/web/`:
 - `js/graph.js`: la red de calles, las distancias a pie y el mejor orden de las paradas.
 - `js/main.js`: cámara, luz, personaje, tránsito, carteles y controles.
 - `js/windows.js`: armado de la maratón, lista de pizzerías, idioma y créditos.
+- `js/guide.js`: el aspecto de Fede y el enlace de WhatsApp.
+- `js/creator.js` y `studio.js`: el creador de personaje y sus retratos.
+- `js/keep.js`: la imagen, el GPX y la copia de seguridad.
+- `js/audio.js` e `instruments.js`: la música y los instrumentos.
 - `js/textures.js`: texturas dibujadas por código, no hay imágenes.
 - `js/people.js`, `beings.js`, `wardrobe.js` y `clay.js`: los personajes, tomados del proyecto Shambhala.
 - `js/i18n/`: los textos. `node scripts/check-i18n.mjs` avisa si falta algo en algún idioma.
