@@ -77,13 +77,13 @@ await step('Precio', async () => {
 await step('Países', async () => {
   const has = await api('GET', `/v1/apps/${app.id}/appAvailabilityV2`).catch(() => null);
   if (has) return 'ya estaban elegidos';
-  const all = (await api('GET', '/v1/territories?limit=200')).filter((t) => t.id !== 'CHN');
+  const all = await api('GET', '/v1/territories?limit=200'); // Apple los pide todos, también el que queda afuera
   const ids = all.map((t) => `\${${t.id}}`);
   await api('POST', '/v2/appAvailabilities', {
     type: 'appAvailabilities', attributes: { availableInNewTerritories: true },
     relationships: { app: link('apps', app.id), territoryAvailabilities: { data: ids.map((id) => ({ type: 'territoryAvailabilities', id })) } },
-  }, all.map((t, i) => ({ type: 'territoryAvailabilities', id: ids[i], attributes: { available: true }, relationships: { territory: link('territories', t.id) } })));
-  return `${all.length}`;
+  }, all.map((t, i) => ({ type: 'territoryAvailabilities', id: ids[i], attributes: { available: t.id !== 'CHN' }, relationships: { territory: link('territories', t.id) } })));
+  return `${all.length - 1}, sin China`;
 });
 
 const names = await api('GET', `/v1/appInfos/${info.id}/appInfoLocalizations?limit=50`);
