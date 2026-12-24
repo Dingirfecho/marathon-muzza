@@ -8,10 +8,11 @@ import { animate, person, randomLook } from './people.js';
 import { load, pickLanguage, t } from './i18n.js';
 import { cleanLook, showCreator } from './creator.js';
 import { GUIDE, whatsapp, WHATSAPP } from './guide.js';
+import { around, locate, reach, WALK } from './near.js';
 import { portrait } from './studio.js';
 import * as audio from './audio.js';
 import { $, button, el, icon, store } from './dom.js';
-import { far, fill, kilometres, mapsLink, showJoin, showLanguages, showMore, showPlaces, showPlan, showWelcome, where } from './windows.js';
+import { far, fill, kilometres, mapsLink, showJoin, showLanguages, showMore, showNear, showPlaces, showPlan, showWelcome, where } from './windows.js';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const lerp = (a, b, k) => a + (b - a) * k, TAU = Math.PI * 2;
@@ -57,6 +58,7 @@ const facing = () => (state.level ? Math.PI / 4 + (state.turn * Math.PI) / 2 : s
 function zoomFor(l) {
   const small = Math.min(state.w, state.h) < 600 ? 0.8 : 1;
   if (l) return [0, 13, 31, 56][l] * small;
+  if (state.area) return Math.min(state.w, (state.h - (state.w < 700 ? 330 : 270)) / Math.sin(TILTS[1])) / ((WALK * 2.1) / map.unit); // the walk around the person
   const c = Math.abs(Math.cos(facing())), s = Math.abs(Math.sin(facing())), w = box.x1 - box.x0, d = box.z1 - box.z0;
   return Math.min(state.w / (w * c + d * s), (state.h - (state.w < 700 ? 330 : 270)) / ((w * s + d * c) * Math.sin(TILTS[1]))) * 0.95;
 }
@@ -277,6 +279,39 @@ function leg() {
 }
 function endTour() { tour = null; writeStrip(); if (state.spot) showSpot(); }
 
+// --- around the person --------------------------------------------------------------
+let here = null, ground0 = null; // where the person is, and the streets within the walk
+const hereMat = new MeshBasicMaterial({ color: '#1f7bea', side: 2, depthTest: false, transparent: true, opacity: 0.6 });
+/** The pizzerias within the walk, the nearest first. Asks for the position the first time, or again if told to. */
+game.near = async (fresh) => {
+  if (!here || fresh) {
+    const at = await locate(fresh), ways = around(streets, at);
+    if (!here) { here = { id: 'here', kind: 'here', top: 1 }; spots.push(here); addPin(here); }
+    Object.assign(here, at, { ways, away: ways.away });
+    drawReach(); write();
+  }
+  const all = game.pizzerias.map((p) => ({ p, d: here.ways.to(p.node) })).sort((a, b) => a.d - b.d), list = all.filter(({ d }) => d <= WALK);
+  for (const p of game.pizzerias) p.pin.classList.toggle('near', list.some((q) => q.p === p));
+  return { here, list, closest: all[0] };
+};
+function drawReach() {
+  if (ground0) { scene.remove(ground0); ground0.geometry.dispose(); ground0 = null; }
+  const pos = [], w = 3;
+  for (const [ax, az, bx, bz] of here.away <= WALK ? reach(streets, here.ways) : []) {
+    const l = Math.hypot(bx - ax, bz - az) || 1, dx = ((bx - ax) / l) * w, dz = ((bz - az) / l) * w;
+    pos.push(ax - dz, 0, az + dx, bx - dz, 0, bz + dx, bx + dz, 0, bz - dx, ax - dz, 0, az + dx, bx + dz, 0, bz - dx, ax + dz, 0, az - dx);
+  }
+  if (!pos.length) return;
+  const g = new BufferGeometry(); g.setAttribute('position', new Float32BufferAttribute(pos, 3));
+  ground0 = new Mesh(g, hereMat); ground0.frustumCulled = false; ground0.renderOrder = 8; scene.add(ground0);
+}
+/** Shows the whole walk around the person, who takes the place of the walker. */
+game.showArea = () => {
+  if (tour) endTour();
+  closeSpot();
+  curtain(() => { const { x, z } = here.ways.from; put(x, z); state.level = 0; state.area = true; state.follow = false; Object.assign(state.goal, { x: here.x, z: here.z }); });
+};
+
 // --- pizzerias, sights and stations ----------------------------------------------
 const doorOf = (p) => ({ x: p.x + p.out[0] * 0.72, z: p.z + p.out[1] * 0.72 });
 game.jump = (p) => { closeSpot(); curtain(() => { const d = doorOf(p); put(d.x, d.z); hero.facing = Math.atan2(-p.out[0], -p.out[1]); if (!state.level) state.level = 2; openSpot(p); }); };
@@ -327,15 +362,16 @@ function showSpot() {
 const v = new Vector3(), project = (x, y, z) => { v.set(x, y, z).project(camera); return [((v.x + 1) / 2) * state.w, ((1 - v.y) / 2) * state.h]; };
 function buildPins() {
   for (const bitten of [false, true]) { const c = sheet(96, 96); slice(c.getContext('2d'), 96, 96, bitten); document.documentElement.style.setProperty(bitten ? '--bitten' : '--slice', `url(${c.toDataURL()})`); }
-  for (const s of spots) {
-    s.pin = el(s.kind === 'km' ? 'div' : 'button', '', `pin ${s.kind}`);
-    s.pin.append(el('span'), el('i'));
-    s.pin.hidden = true;
-    if (s.kind !== 'km') s.pin.onclick = () => { if (tour) endTour(); visit(s); };
-    $('pins').append(s.pin);
-  }
+  spots.forEach(addPin);
 }
-const CLASS = { guide: -1, shop: 0, sight: 1, km: 2, subway: 3 };
+function addPin(s) {
+  s.pin = el(s.kind === 'km' ? 'div' : 'button', '', `pin ${s.kind}`);
+  s.pin.append(el('span'), el('i'));
+  s.pin.hidden = true;
+  if (s.kind !== 'km') s.pin.onclick = () => { if (s.kind === 'here') { showNear(game); return; } if (tour) endTour(); visit(s); };
+  $('pins').append(s.pin);
+}
+const CLASS = { here: -2, guide: -1, shop: 0, sight: 1, km: 2, subway: 3 };
 function movePins() {
   const taken = ['banner', 'menu', 'quick', 'camera', 'info', 'strip'].filter((id) => !$(id).hidden).map((id) => { const r = $(id).getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; });
   const order = [...spots].sort((a, b) => (b === state.spot) - (a === state.spot) || CLASS[a.kind] - CLASS[b.kind] || Math.hypot(a.x - state.x, a.z - state.z) - Math.hypot(b.x - state.x, b.z - state.z));
@@ -350,7 +386,7 @@ function movePins() {
     // Icons that would pile up are left out, the least important first.
     const spot = [x - 11, y - icon_ + 2, x + 11, y - 4], piled = !on && s.kind !== 'km' && s.kind !== 'shop' && used.some((q) => spot[0] < q[2] && spot[2] > q[0] && spot[1] < q[3] && spot[3] > q[1]);
     if (piled) { b.hidden = true; continue; }
-    const wants = on || s.kind === 'shop' || s.kind === 'km' || s.kind === 'guide' || (s.kind === 'sight' && !(far0 && state.w < 900)) || (s.kind === 'subway' && state.level === 3);
+    const wants = on || s.kind === 'here' || s.kind === 'shop' || s.kind === 'km' || s.kind === 'guide' || (s.kind === 'sight' && !(far0 && state.w < 900)) || (s.kind === 'subway' && state.level === 3);
     const hit = label[0] < 0 || label[2] > state.w || label[1] < 0 || [...taken, ...used, ...[...icons].filter(([q]) => q !== s).map(([, q]) => q)].some((q) => label[0] < q[2] && label[2] > q[0] && label[1] < q[3] && label[3] > q[1]);
     b.classList.toggle('on', on);
     b.classList.toggle('mute', !wants || (hit && !on));
@@ -431,6 +467,7 @@ function placeSun() {
 }
 function setLevel(l) {
   state.level = Math.max(0, Math.min(3, l));
+  state.area = false;
   if (!state.level) { state.follow = false; Object.assign(state.goal, { x: (box.x0 + box.x1) / 2, z: (box.z0 + box.z1) / 2 }); } else if (l === 1) state.follow = true;
 }
 async function curtain(work) {
@@ -446,7 +483,7 @@ async function curtain(work) {
 }
 
 // --- words ------------------------------------------------------------------------
-const nameOf = (s) => (s.kind === 'sight' ? t.names[s.id] : s.kind === 'guide' ? t.guide.title : s.name);
+const nameOf = (s) => (s.kind === 'sight' ? t.names[s.id] : s.kind === 'guide' ? t.guide.title : s.kind === 'here' ? t.near.you : s.name);
 function write() {
   const u = t.ui;
   document.documentElement.lang = t.code; document.title = u.title;
@@ -456,6 +493,7 @@ function write() {
   const n = state.night ? 'day' : 'night'; $('c-night').innerHTML = icon(n); $('c-night').title = u[n]; $('c-night').setAttribute('aria-label', u[n]);
   const s = audio.muted() ? 'soundOn' : 'soundOff'; $('c-sound').innerHTML = icon(s); $('c-sound').title = u[s]; $('c-sound').setAttribute('aria-label', u[s]);
   $('b-person').innerHTML = icon('person'); $('b-person').title = u.character; $('b-person').setAttribute('aria-label', u.character);
+  $('b-near').innerHTML = icon('near'); $('b-near').title = t.near.button; $('b-near').setAttribute('aria-label', t.near.button);
   $('b-lang').textContent = t.code.toUpperCase(); $('b-lang').title = u.language; $('b-lang').setAttribute('aria-label', `${u.language}: ${t.label}`);
   $('b-whats').innerHTML = icon('chat'); $('b-whats').title = u.whatsapp; $('b-whats').setAttribute('aria-label', u.whatsapp); $('b-whats').href = `${WHATSAPP}?text=${encodeURIComponent(u.whatsHello)}`;
   canvas.setAttribute('aria-label', u.mapLabel); $('p-close').innerHTML = icon('close'); $('p-close').setAttribute('aria-label', u.close);
@@ -551,6 +589,7 @@ for (const kind of ['pointerup', 'keydown']) addEventListener(kind, () => audio.
 $('c-me').onclick = home;
 $('b-plan').onclick = () => { closeSpot(); showPlan(game); };
 $('b-places').onclick = () => { closeSpot(); showPlaces(game); };
+$('b-near').onclick = () => { closeSpot(); showNear(game); };
 $('b-more').onclick = () => { closeSpot(); showMore(game); };
 $('s-stop').onclick = () => { hero.path = []; hero.then = null; endTour(); };
 new ResizeObserver(() => document.documentElement.style.setProperty('--strip', `${$('strip').offsetHeight}px`)).observe($('strip'));
@@ -578,6 +617,7 @@ function frame(ms) {
   moveOthers(calm.matches ? 0 : dt, time);
   hero.mesh.visible = state.level > 0;
   if (ribbon) { ribbon.visible = state.level > 0; wide.visible = !state.level; }
+  if (ground0) ground0.visible = !state.level;
   document.body.classList.toggle('whole', !state.level);
   placeSun(); movePins(); writeStrip();
   renderer.render(scene, camera);

@@ -2,7 +2,7 @@
 import { LANGS, t } from './i18n.js';
 import { $, button, el, store } from './dom.js';
 import { showCreator } from './creator.js';
-import { GUIDE, MAIL, whatsapp } from './guide.js';
+import { GUIDE, MAIL, SIGNUP, SITE, whatsapp } from './guide.js';
 import { portrait } from './studio.js';
 import { backup, gpx, hosted, poster, restore, saveFile } from './keep.js';
 import * as audio from './audio.js';
@@ -141,7 +141,7 @@ export function showWelcome(game) {
   const g = t.guide, box = el('div', '', 'hello'), c = el('canvas'), words = el('div'), row = el('div', '', 'row'), langs = el('div', '', 'chips langs');
   c.width = 380; c.height = 500; c.setAttribute('aria-hidden', 'true');
   for (const l of LANGS) { const b = button(l.label, async () => { await game.setLang(l.code); showWelcome(game); }, 'act'); b.lang = l.code; b.setAttribute('aria-pressed', String(l.code === t.code)); langs.append(b); }
-  row.append(button(g.start, close, 'act main'), button(g.make, () => showCreator(game), 'act'), button(t.join.title, () => showJoin(game), 'act'), whatsapp());
+  row.append(button(g.start, close, 'act main'), button(g.make, () => showCreator(game), 'act'), button(t.near.button, () => showNear(game), 'act'), button(t.join.title, () => showJoin(game), 'act'), whatsapp());
   words.append(el('p', g.hello, 'big'), el('p', g.why), el('p', g.how), row);
   box.append(c, words);
   store.set('met', '1');
@@ -149,27 +149,55 @@ export function showWelcome(game) {
   portrait(c, GUIDE, true);
 }
 
-/** The list for the next marathon: name and mail, sent from the person's own mail app. */
+/** The list for the next marathon: name and mail go to Fede's list without leaving the map. */
 export function showJoin(game) {
-  const j = t.join, form = el('form', '', 'join'), said = el('p'), after = el('div', '', 'after'), field = (id, label, more) => { const l = el('label', label, 'name'), i = el('input'); Object.assign(i, { id, required: true, ...more }); l.htmlFor = id; form.append(l, i); return i; };
-  form.noValidate = true; said.setAttribute('role', 'status'); after.hidden = true;
+  const j = t.join, form = el('form', '', 'join'), said = el('p'), field = (id, label, more) => { const l = el('label', label, 'name'), i = el('input'); Object.assign(i, { id, required: true, ...more }); l.htmlFor = id; form.append(l, i); return i; };
+  form.noValidate = true; said.setAttribute('role', 'status');
   const name = field('join-name', j.name, { type: 'text', maxLength: 80, autocomplete: 'name', value: game.look.name || '' }), mail = field('join-mail', j.mail, { type: 'email', maxLength: 120, autocomplete: 'email', inputMode: 'email' });
-  const words = () => `${j.body}\n\n${j.name}: ${name.value.trim()}\n${j.mail}: ${mail.value.trim()}\n`;
+  const trap = el('input'); Object.assign(trap, { type: 'text', tabIndex: -1, autocomplete: 'off', hidden: true }); // only robots fill this in
   const send = el('button', j.send, 'act main'); send.type = 'submit';
-  const copy = button(j.copy, async () => { const text = `${j.subject}\n\n${words()}`; try { await navigator.clipboard.writeText(text); copy.textContent = j.copied; } catch { area.hidden = false; area.value = text; area.select(); } }, 'act'), area = el('textarea');
-  area.hidden = true; area.readOnly = true; area.rows = 6;
-  form.onsubmit = (e) => {
+  form.onsubmit = async (e) => {
     e.preventDefault();
-    const wrong = !name.value.trim() ? name : !mail.value.trim() || !mail.checkValidity() ? mail : null;
+    if (send.disabled) return;
+    const n = name.value.trim(), m = mail.value.trim(), wrong = !/[\p{L}\p{N}]/u.test(n) ? name : !/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(m) || !mail.checkValidity() ? mail : null;
     for (const i of [name, mail]) i.setAttribute('aria-invalid', String(i === wrong));
-    after.hidden = !!wrong; copy.textContent = j.copy; area.hidden = true;
-    said.textContent = wrong ? j.missing : j.opened;
-    if (wrong) { wrong.focus(); return; }
-    const a = el('a'); a.href = `mailto:${MAIL}?subject=${encodeURIComponent(j.subject)}&body=${encodeURIComponent(words().replaceAll('\n', '\r\n'))}`; a.click();
+    if (wrong) { said.textContent = j.missing; wrong.focus(); return; }
+    if (hosted) { said.textContent = fill(t.preview, { a: SITE }); return; }
+    send.disabled = true; said.textContent = j.sending;
+    let ok = false;
+    try { const r = await fetch(SIGNUP, { method: 'POST', body: new URLSearchParams({ nombre: n, mail: m, idioma: t.code, web: trap.value }), signal: AbortSignal.timeout(20000) }); ok = r.ok && (await r.json()).ok === true; } catch { /* told below */ }
+    send.disabled = false;
+    if (!ok) { said.textContent = j.failed; return; }
+    form.replaceChildren(said); said.className = 'big'; said.textContent = '';
+    requestAnimationFrame(() => { said.textContent = fill(j.done, { n }); });
+    form.append(button(t.ui.close, close, 'act main'));
   };
-  after.append(el('p', fill(j.fallback, { a: MAIL })), copy, area);
-  form.append(send, said, after, el('p', j.privacy, 'note'));
+  form.append(trap, send, said, el('p', fill(j.privacy, { a: MAIL }), 'note'));
   show(j.title, el('p', j.intro), form);
+}
+
+/** The pizzerias within a walk of 1 km of the person. */
+export async function showNear(game, fresh = false) {
+  const n = t.near, box = el('div', '', 'near'), said = el('p', n.looking);
+  said.setAttribute('role', 'status'); box.append(said);
+  show(n.title, box);
+  const google = el('a', n.google, 'act'); Object.assign(google, { href: 'https://www.google.com/maps/search/?api=1&query=pizzer%C3%ADa', target: '_blank', rel: 'noopener' });
+  const row = el('div', '', 'row'), again = button(n.again, () => showNear(game, true), 'act');
+  let found;
+  try { found = await game.near(fresh); } catch (e) {
+    if (!box.isConnected) return;
+    said.textContent = hosted ? fill(t.preview, { a: SITE }) : n[e.message] || n.failed;
+    row.append(again, google); box.append(row, el('p', n.privacy, 'note'));
+    return;
+  }
+  if (!box.isConnected) return; // closed, or another window took its place
+  const { here, list, closest } = found, ul = el('ul', '', 'list shops');
+  said.textContent = list.length > 1 ? fill(n.found, { n: list.length }) : list.length ? n.one : n.none;
+  for (const { p, d } of list.length ? list : [closest]) { const li = el('li'), b = button('', () => { panel.close(); game.jump(p); }); b.append(el('b', p.name), el('span', p.address), el('i', far(d))); li.append(b); ul.append(li); }
+  if (here.away <= 1000) row.append(button(n.show, () => { panel.close(); game.showArea(); }, 'act main'));
+  if (list.length) row.append(button(n.plan, () => { game.setPlan({ stops: list.map(({ p }) => p.id), whole: false }); showPlan(game); }, 'act'));
+  row.append(again, google);
+  box.append(ul, row, el('p', `${fill(n.margin, { d: far(Math.max(10, here.margin)) })} ${n.privacy}`, 'note'));
 }
 
 function showMusic(game) {
@@ -184,7 +212,7 @@ function showMusic(game) {
 
 export function showMore(game) {
   const ul = el('ul', '', 'list');
-  for (const [k, go] of [['join', () => showJoin(game)], ['again', () => showWelcome(game)], ['character', () => showCreator(game)], ['music', () => showMusic(game)], ['language', () => showLanguages(game)], ['about', showAbout]]) { const li = el('li'); li.append(button(k === 'join' ? t.join.title : t.ui[k] || t.guide[k], go)); ul.append(li); }
+  for (const [k, go] of [['join', () => showJoin(game)], ['near', () => showNear(game)], ['again', () => showWelcome(game)], ['character', () => showCreator(game)], ['music', () => showMusic(game)], ['language', () => showLanguages(game)], ['about', showAbout]]) { const li = el('li'); li.append(button(k === 'join' || k === 'near' ? t[k].title : t.ui[k] || t.guide[k], go)); ul.append(li); }
   show(t.ui.more, ul, whatsapp());
 }
 export function showLanguages(game) {

@@ -16,6 +16,7 @@ const ICONS = {
   soundOn: '<path d="M4 9.5v5h3.5L12 19V5L7.5 9.5z" fill="currentColor"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>',
   close: '<path d="M6 6l12 12M18 6 6 18"/>', prev: '<path d="M14.5 5 8 12l6.5 7"/>', next: '<path d="M9.5 5 16 12l-6.5 7"/>',
   me: '<path d="M12 21s-6.500-6.300-6.500-11a6.500 6.500 0 0 1 13 0c0 4.700-6.500 11-6.500 11z"/><circle cx="12" cy="10" r="2.300" fill="currentColor"/>',
+  near: '<circle cx="12" cy="12" r="6.500"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 1.500v4M12 18.500v4M1.500 12h4M18.500 12h4"/>',
   person: '<circle cx="12" cy="8" r="4"/><path d="M4.5 21c0-4.500 3.300-7 7.500-7s7.500 2.500 7.500 7"/>',
   chat: '<path d="M3.500 20.500l1.300-4.200A8.800 8.800 0 1 1 8 19.400z"/><path d="M9 7.800c-.9.9-.8 2.500 1 4.700s3.700 3 4.900 2.300l.6-1.300-2-1.200-1 .8c-.9-.4-1.700-1.300-2-2.100l.7-1-.9-2.200z" fill="currentColor" stroke="none"/>',
   pause: '<path d="M8 5v14M16 5v14"/>', play: '<path d="M7 4.5v15l12-7.5z" fill="currentColor"/>', skip: '<path d="M5 5v14l9-7zM18 5v14" fill="currentColor"/>',

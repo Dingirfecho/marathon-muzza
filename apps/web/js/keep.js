@@ -4,6 +4,7 @@ import { store } from './dom.js';
 import { portrait } from './studio.js';
 import { cleanLook } from './creator.js';
 import { far, fill, time } from './windows.js';
+import { toWorld } from './near.js';
 
 // A preview on claude.ai saves files through its own bridge; anywhere else the browser does it.
 export const hosted = !!self.claude?.use;
@@ -17,9 +18,7 @@ export async function saveFile(filename, data) {
   setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
 
-// The same projection as scripts/build_map.py
-const UNIT = 6, LON0 = -58.41, LAT0 = -34.6, KY = 111320, KX = KY * Math.cos((LAT0 * Math.PI) / 180);
-const place = (x, z) => `lat="${(LAT0 - (z * UNIT) / KY).toFixed(6)}" lon="${(LON0 + (x * UNIT) / KX).toFixed(6)}"`;
+const place = (x, z) => { const { lat, lon } = toWorld(x, z); return `lat="${lat.toFixed(6)}" lon="${lon.toFixed(6)}"`; };
 const xml = (s) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 export function gpx(game, name) {
   const r = game.route(), seen = game.trail().filter(([x, z], i, all) => !i || x !== all[i - 1][0] || z !== all[i - 1][1]);
