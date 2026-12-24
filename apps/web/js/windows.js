@@ -2,7 +2,7 @@
 import { LANGS, t } from './i18n.js';
 import { $, button, el, store } from './dom.js';
 import { showCreator } from './creator.js';
-import { GUIDE, whatsapp } from './guide.js';
+import { GUIDE, MAIL, whatsapp } from './guide.js';
 import { portrait } from './studio.js';
 import { backup, gpx, hosted, poster, restore, saveFile } from './keep.js';
 import * as audio from './audio.js';
@@ -141,12 +141,35 @@ export function showWelcome(game) {
   const g = t.guide, box = el('div', '', 'hello'), c = el('canvas'), words = el('div'), row = el('div', '', 'row'), langs = el('div', '', 'chips langs');
   c.width = 380; c.height = 500; c.setAttribute('aria-hidden', 'true');
   for (const l of LANGS) { const b = button(l.label, async () => { await game.setLang(l.code); showWelcome(game); }, 'act'); b.lang = l.code; b.setAttribute('aria-pressed', String(l.code === t.code)); langs.append(b); }
-  row.append(button(g.start, close, 'act main'), button(g.make, () => showCreator(game), 'act'), whatsapp());
+  row.append(button(g.start, close, 'act main'), button(g.make, () => showCreator(game), 'act'), button(t.join.title, () => showJoin(game), 'act'), whatsapp());
   words.append(el('p', g.hello, 'big'), el('p', g.why), el('p', g.how), row);
   box.append(c, words);
   store.set('met', '1');
   show(g.title, langs, box);
   portrait(c, GUIDE, true);
+}
+
+/** The list for the next marathon: name and mail, sent from the person's own mail app. */
+export function showJoin(game) {
+  const j = t.join, form = el('form', '', 'join'), said = el('p'), after = el('div', '', 'after'), field = (id, label, more) => { const l = el('label', label, 'name'), i = el('input'); Object.assign(i, { id, required: true, ...more }); l.htmlFor = id; form.append(l, i); return i; };
+  form.noValidate = true; said.setAttribute('role', 'status'); after.hidden = true;
+  const name = field('join-name', j.name, { type: 'text', maxLength: 80, autocomplete: 'name', value: game.look.name || '' }), mail = field('join-mail', j.mail, { type: 'email', maxLength: 120, autocomplete: 'email', inputMode: 'email' });
+  const words = () => `${j.body}\n\n${j.name}: ${name.value.trim()}\n${j.mail}: ${mail.value.trim()}\n`;
+  const send = el('button', j.send, 'act main'); send.type = 'submit';
+  const copy = button(j.copy, async () => { const text = `${j.subject}\n\n${words()}`; try { await navigator.clipboard.writeText(text); copy.textContent = j.copied; } catch { area.hidden = false; area.value = text; area.select(); } }, 'act'), area = el('textarea');
+  area.hidden = true; area.readOnly = true; area.rows = 6;
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    const wrong = !name.value.trim() ? name : !mail.value.trim() || !mail.checkValidity() ? mail : null;
+    for (const i of [name, mail]) i.setAttribute('aria-invalid', String(i === wrong));
+    after.hidden = !!wrong; copy.textContent = j.copy; area.hidden = true;
+    said.textContent = wrong ? j.missing : j.opened;
+    if (wrong) { wrong.focus(); return; }
+    const a = el('a'); a.href = `mailto:${MAIL}?subject=${encodeURIComponent(j.subject)}&body=${encodeURIComponent(words().replaceAll('\n', '\r\n'))}`; a.click();
+  };
+  after.append(el('p', fill(j.fallback, { a: MAIL })), copy, area);
+  form.append(send, said, after, el('p', j.privacy, 'note'));
+  show(j.title, el('p', j.intro), form);
 }
 
 function showMusic(game) {
@@ -161,7 +184,7 @@ function showMusic(game) {
 
 export function showMore(game) {
   const ul = el('ul', '', 'list');
-  for (const [k, go] of [['again', () => showWelcome(game)], ['character', () => showCreator(game)], ['music', () => showMusic(game)], ['language', () => showLanguages(game)], ['about', showAbout]]) { const li = el('li'); li.append(button(t.ui[k] || t.guide[k], go)); ul.append(li); }
+  for (const [k, go] of [['join', () => showJoin(game)], ['again', () => showWelcome(game)], ['character', () => showCreator(game)], ['music', () => showMusic(game)], ['language', () => showLanguages(game)], ['about', showAbout]]) { const li = el('li'); li.append(button(k === 'join' ? t.join.title : t.ui[k] || t.guide[k], go)); ul.append(li); }
   show(t.ui.more, ul, whatsapp());
 }
 export function showLanguages(game) {

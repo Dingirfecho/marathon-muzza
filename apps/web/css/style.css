@@ -199,7 +199,7 @@ dialog a{color:var(--red)}
 /* Saving and exporting */
 .keep{border-top:2px solid #8d6f4966;margin-top:20px}
 .keep .row{margin:6px 0 10px}
-input[type=text]{font:inherit;color:inherit;background:#fffaf0;border:1.5px solid var(--edge);padding:8px 12px;min-height:44px;width:min(320px,100%);border-radius:0}
+input[type=text],input[type=email],textarea{font:inherit;color:inherit;background:#fffaf0;border:1.5px solid var(--edge);padding:8px 12px;min-height:44px;width:min(320px,100%);border-radius:0}
 .keep .row input{flex:1 1 200px}
 label.name,.field>label{font-weight:700;color:var(--red);display:block}
 .saved{margin-bottom:10px}.saved li{display:flex;gap:6px}.saved button span{display:block;font-weight:400;font-size:16px;color:var(--soft)}
@@ -234,3 +234,10 @@ label.name,.field>label{font-weight:700;color:var(--red);display:block}
   #stand canvas{width:120px;height:156px}
   .tabs{top:148px;gap:4px}.tabs button{padding:8px 3px;font-size:15px}
 }
+
+/* Signing up */
+.join{display:grid;gap:6px;justify-items:start}
+.join input,.join textarea{width:min(420px,100%)}
+.join input[aria-invalid=true]{border-color:var(--red);box-shadow:0 0 0 2px var(--red)}
+.join .act.main{margin-top:8px}.join p{margin:4px 0 0}.join [role=status]{font-weight:700}
+.join .after{overflow-wrap:anywhere;display:grid;gap:8px;justify-items:start;width:100%}

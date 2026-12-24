@@ -3,6 +3,7 @@ import { t } from './i18n.js';
 import { el } from './dom.js';
 
 export const GUIDE = { form: 'm', skin: 1, eyes: 0, hair: 'short', hairColor: 6, hairTone: '#77757a', beardTone: '#c2bfbc', browTone: '#352c2c', tousled: true, beard: 'short', robe: 'blazer', color: 9, trim: 0, pattern: 'plain', legs: 'fitted', low: 9, shoes: 'platform', shoe: 9, build: 1, tall: 2, holds: 'slice', mala: false };
+export const MAIL = 'fedeandino@ai-q.fit';
 export const WHATSAPP = 'https://wa.me/5491128575753';
 export function whatsapp() {
   const a = el('a', t.ui.whatsapp, 'whats');

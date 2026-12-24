@@ -11,7 +11,7 @@ import { GUIDE, whatsapp, WHATSAPP } from './guide.js';
 import { portrait } from './studio.js';
 import * as audio from './audio.js';
 import { $, button, el, icon, store } from './dom.js';
-import { far, fill, kilometres, mapsLink, showLanguages, showMore, showPlaces, showPlan, showWelcome, where } from './windows.js';
+import { far, fill, kilometres, mapsLink, showJoin, showLanguages, showMore, showPlaces, showPlan, showWelcome, where } from './windows.js';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const lerp = (a, b, k) => a + (b - a) * k, TAU = Math.PI * 2;
@@ -318,7 +318,7 @@ function showSpot() {
     l.append(i, u.ate); a.href = mapsLink(p); a.target = '_blank'; a.rel = 'noopener';
     foot.append(l, a);
     if (!tour) foot.append(button(inside ? u.remove : u.add, () => { game.setPlan({ stops: inside ? game.plan.stops.filter((q) => q !== p.id) : [...game.plan.stops, p.id] }); showSpot(); }));
-  } else if (fede) { portrait($('i-face'), GUIDE); foot.append(whatsapp(), button(t.guide.plan, () => { closeSpot(); showPlan(game); })); } else foot.append(button(u.go, () => { const g = { x: p.x, z: p.z }; closeSpot(); walkTo(g); }));
+  } else if (fede) { portrait($('i-face'), GUIDE); foot.append(whatsapp(), button(t.join.title, () => { closeSpot(); showJoin(game); }), button(t.guide.plan, () => { closeSpot(); showPlan(game); })); } else foot.append(button(u.go, () => { const g = { x: p.x, z: p.z }; closeSpot(); walkTo(g); }));
   foot.append(tour?.at === p ? button(u.next, () => { tour.at = null; tour.i++; leg(); }, 'main') : button(u.close, () => { closeSpot(); state.follow = true; canvas.focus({ preventScroll: true }); }));
   $('info').scrollTop = 0;
 }
