@@ -1,0 +1,42 @@
+{
+  "ends": {
+    "bajo": ["Avenida Leandro N. Alem"],
+    "chacarita": ["Avenida Federico Lacroze"]
+  },
+  "pizzerias": [
+    {"id": "palacio", "name": "El Palacio de la Pizza", "address": "Av. Corrientes 751", "year": 1956, "lon": -58.377384, "lat": -34.603460, "emblem": true},
+    {"id": "cuartetas", "name": "Las Cuartetas", "address": "Av. Corrientes 838", "year": 1932, "lon": -58.378573, "lat": -34.603585, "emblem": true},
+    {"id": "roma", "name": "Pizzería Roma", "address": "Lavalle 888", "year": 1953, "lon": -58.379186, "lat": -34.602488},
+    {"id": "banchero", "name": "Banchero", "address": "Av. Corrientes 1300", "year": 1932, "lon": -58.385116, "lat": -34.604191, "emblem": true},
+    {"id": "guerrin", "name": "Güerrín", "address": "Av. Corrientes 1368", "year": 1932, "lon": -58.385990, "lat": -34.604109, "emblem": true},
+    {"id": "inmortales", "name": "Los Inmortales", "address": "Av. Corrientes 1369", "year": 1951, "lon": -58.386086, "lat": -34.603875},
+    {"id": "americana2", "name": "La Americana (Corrientes)", "address": "Av. Corrientes 1383", "year": 2010, "lon": -58.386289, "lat": -34.603878},
+    {"id": "kentucky", "name": "Kentucky", "address": "Av. Corrientes 1502", "year": 1942, "lon": -58.388073, "lat": -34.604189},
+    {"id": "cuartito", "name": "El Cuartito", "address": "Talcahuano 937", "year": 1934, "lon": -58.385539, "lat": -34.597815, "emblem": true},
+    {"id": "maestros", "name": "Los Maestros", "address": "Paraná 1249", "year": 1941, "lon": -58.388607, "lat": -34.593858, "emblem": true},
+    {"id": "americana", "name": "La Americana", "address": "Av. Callao 83", "year": 1935, "lon": -58.391923, "lat": -34.608087, "emblem": true},
+    {"id": "pinpun", "name": "Pin Pun", "address": "Av. Corrientes 3954", "year": 1927, "lon": -58.420328, "lat": -34.603335, "emblem": true},
+    {"id": "sancarlos", "name": "San Carlos", "address": "Av. Rivadavia 4548", "year": 1968, "lon": -58.429949, "lat": -34.615567, "emblem": true},
+    {"id": "trebol", "name": "El Trébol 1969", "address": "Av. Ángel Gallardo 3", "year": 1969, "lon": -58.432228, "lat": -34.601880, "emblem": true},
+    {"id": "angelin", "name": "Angelín", "address": "Av. Córdoba 5270", "year": 1938, "lon": -58.436892, "lat": -34.589846, "emblem": true},
+    {"id": "napoles", "name": "Pizzería Nápoles", "address": "Av. Corrientes 5588", "year": 1958, "lon": -58.442429, "lat": -34.596645},
+    {"id": "santamaria", "name": "Santa María", "address": "Av. Corrientes 6801", "year": 1947, "lon": -58.454004, "lat": -34.587277},
+    {"id": "imperio", "name": "El Imperio de la Pizza", "address": "Av. Corrientes 6891", "year": 1947, "lon": -58.454879, "lat": -34.586968},
+    {"id": "mezzetta", "name": "La Mezzetta", "address": "Av. Álvarez Thomas 1321", "year": 1939, "lon": -58.460858, "lat": -34.578091, "emblem": true}
+  ],
+  "landmarks": [
+    {"id": "luna", "name": "Luna Park", "lon": -58.36870, "lat": -34.60232},
+    {"id": "libertad", "name": "Palacio Libertad", "lon": -58.36948, "lat": -34.60359},
+    {"id": "rex", "name": "Teatro Gran Rex", "lon": -58.37895, "lat": -34.60321},
+    {"id": "obelisco", "name": "Obelisco", "lon": -58.38163, "lat": -34.60371},
+    {"id": "sanmartin", "name": "Teatro San Martín", "lon": -58.388457, "lat": -34.604450},
+    {"id": "abasto", "name": "Abasto", "lon": -58.41078, "lat": -34.60318},
+    {"id": "centenario", "name": "Parque Centenario", "lon": -58.43570, "lat": -34.60660},
+    {"id": "cementerio", "name": "Cementerio de la Chacarita", "lon": -58.45616, "lat": -34.58778}
+  ],
+  "stations": [
+    ["Leandro N. Alem", "Avenida Leandro N. Alem"], ["Florida", "Florida"], ["Carlos Pellegrini", "Carlos Pellegrini"], ["Uruguay", "Uruguay"],
+    ["Callao", "Avenida Callao"], ["Pasteur - AMIA", "Pasteur"], ["Pueyrredón", "Avenida Pueyrredón"], ["Carlos Gardel", "Agüero"],
+    ["Medrano", "Avenida Medrano"], ["Ángel Gallardo", "Avenida Ángel Gallardo"], ["Malabia", "Malabia"], ["Dorrego", "Avenida Dorrego"], ["Federico Lacroze", "Avenida Federico Lacroze"]
+  ]
+}
