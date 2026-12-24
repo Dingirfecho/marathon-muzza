@@ -5,7 +5,7 @@ name: Compilar apps
 on:
   push:
     branches: [main]
-    paths: ["apps/**", ".github/workflows/compilar-apps.yml"]
+    paths: ["apps/**", "!apps/app/store/**", "!**/*.md", ".github/workflows/compilar-apps.yml"]
   workflow_dispatch:
 
 permissions:
