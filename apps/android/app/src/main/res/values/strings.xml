@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Maratón Muzza</string>
+    <string name="title_activity_main">Maratón Muzza</string>
+    <string name="package_name">fit.aiq.maratonmuzza</string>
+    <string name="custom_url_scheme">fit.aiq.maratonmuzza</string>
+</resources>

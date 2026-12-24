@@ -2,12 +2,14 @@
 import { LANGS, t } from './i18n.js';
 import { $, button, el, store } from './dom.js';
 import { showCreator } from './creator.js';
-import { GUIDE, MAIL, SIGNUP, SITE, whatsapp } from './guide.js';
+import { GUIDE, MAIL, PRIVACY, SIGNUP, SITE, whatsapp } from './guide.js';
+import { locationButton, placeOf } from './near.js';
 import { portrait } from './studio.js';
 import { backup, gpx, hosted, poster, restore, saveFile } from './keep.js';
 import * as audio from './audio.js';
 
-const panel = $('panel');
+const panel = $('panel'), native = self.muzzaNative;
+const policy = () => { const p = el('p', '', 'note'), a = el('a', t.ui.privacy); Object.assign(a, { href: `${PRIVACY}?${t.code}`, target: '_blank', rel: 'noopener' }); p.append(a); return p; };
 let onClose = null;
 panel.addEventListener('close', () => { const f = onClose; onClose = null; f?.(); });
 export const whenClosed = (f) => { onClose = f; };
@@ -90,7 +92,7 @@ export function showPlan(game) {
     li(t.ui[plan.start], 0);
     r.stops.forEach((s) => li(s.p.name, s.at));
     if (plan.whole) li(t.ui[plan.start === 'bajo' ? 'chacarita' : 'bajo'], r.long);
-    const row = el('div', '', 'row'), copy = button(t.ui.copy, async () => { try { await navigator.clipboard.writeText(game.link()); copy.textContent = t.ui.copied; } catch { prompt(t.ui.copy, game.link()); } }, 'act');
+    const row = el('div', '', 'row'), copy = button(native ? t.ui.share : t.ui.copy, async () => { if (native) { native.shareLink(t.ui.title, game.link()).catch(() => prompt(t.ui.copy, game.link())); return; } try { await navigator.clipboard.writeText(game.link()); copy.textContent = t.ui.copied; } catch { prompt(t.ui.copy, game.link()); } }, 'act');
     row.append(button(t.ui.run, () => { panel.close(); game.run(); }, 'act main'));
     if (!hosted) row.append(copy); // inside a preview the address of the page is not one that can be shared
     const links = el('p', '', 'stages');
@@ -172,7 +174,7 @@ export function showJoin(game) {
     requestAnimationFrame(() => { said.textContent = fill(j.done, { n }); });
     form.append(button(t.ui.close, close, 'act main'));
   };
-  form.append(trap, send, said, el('p', fill(j.privacy, { a: MAIL }), 'note'));
+  form.append(trap, send, said, el('p', fill(j.privacy, { a: MAIL }), 'note'), policy());
   show(j.title, el('p', j.intro), form);
 }
 
@@ -183,9 +185,19 @@ export async function showNear(game, fresh = false) {
   show(n.title, box);
   const google = el('a', n.google, 'act'); Object.assign(google, { href: 'https://www.google.com/maps/search/?api=1&query=pizzer%C3%ADa', target: '_blank', rel: 'noopener' });
   const row = el('div', '', 'row'), again = button(n.again, () => showNear(game, true), 'act');
-  let found;
-  try { found = await game.near(fresh); } catch (e) {
+  let found, known;
+  try {
+    const own = (fresh || !game.located()) && await locationButton();
+    if (own) {
+      said.textContent = n.tap; box.append(own.element);
+      known = placeOf(await own.position); // stays waiting until the person presses it
+      own.element.remove(); said.textContent = n.looking;
+    }
     if (!box.isConnected) return;
+    found = await game.near(fresh, known);
+  } catch (e) {
+    if (!box.isConnected) return;
+    box.replaceChildren(said);
     said.textContent = hosted ? fill(t.preview, { a: SITE }) : n[e.message] || n.failed;
     row.append(again, google); box.append(row, el('p', n.privacy, 'note'));
     return;
@@ -223,5 +235,5 @@ export function showLanguages(game) {
 function showAbout() {
   const dl = el('dl', '', 'words');
   for (const [w, x] of t.words) dl.append(el('dt', w), el('dd', x));
-  show(t.ui.about, ...t.about.map((x) => el('p', x)), el('h3', t.ui.words), dl);
+  show(t.ui.about, ...t.about.map((x) => el('p', x)), el('h3', t.ui.words), dl, policy());
 }

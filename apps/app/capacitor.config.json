@@ -1,0 +1,25 @@
+{
+  "appId": "fit.aiq.maratonmuzza",
+  "appName": "Maratón de la Muzza",
+  "webDir": "www",
+  "ios": {
+    "path": "../ios",
+    "contentInset": "never",
+    "backgroundColor": "#174f3f"
+  },
+  "android": {
+    "path": "../android",
+    "backgroundColor": "#174f3f"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 800,
+      "backgroundColor": "#174f3f",
+      "showSpinner": false
+    },
+    "SystemBars": {
+      "style": "DARK",
+      "initialViewportFitValueHint": "cover"
+    }
+  }
+}

@@ -7,6 +7,7 @@ export const MAIL = 'fedeandino@ai-q.fit';
 // Where the sign-ups go: a flow in Fede's n8n that keeps name, mail and language in a table and a Google Sheet.
 export const SIGNUP = 'https://fedeandino.app.n8n.cloud/webhook/maraton-muzza-inscripcion';
 export const SITE = 'maratonmuzza.ai-q.fit';
+export const PRIVACY = `https://${SITE}/apps/web/privacy.html`;
 export const WHATSAPP = 'https://wa.me/5491128575753';
 export function whatsapp() {
   const a = el('a', t.ui.whatsapp, 'whats');

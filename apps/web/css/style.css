@@ -249,3 +249,5 @@ label.name,.field>label{font-weight:700;color:var(--red);display:block}
 .pin.here i{height:22px}.pin.here i::before{width:18px;height:18px;border-radius:50%;background:#1f7bea;border:3px solid #fff;box-shadow:0 0 0 2px #143f80}
 .pin.near i{filter:drop-shadow(0 0 0 #1f7bea) drop-shadow(0 0 5px #1f7bea)}.pin.near span{border:2px solid #7db8ff}
 @media(max-width:700px){#menu #b-near{flex:0 0 44px;width:44px}}
+os-location-button{display:block;width:min(320px,100%);height:56px;margin:12px 0;background-color:#174f3f;color:#fff3d6;border:2px solid #33241f;border-radius:0}
+#pins{isolation:isolate}

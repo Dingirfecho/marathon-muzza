@@ -1,0 +1,220 @@
+# Compila las apps de iPhone y Android y las sube a las tiendas.
+# Se lanza a mano: Actions → "Publicar apps" → Run workflow.
+#
+# Secrets del repositorio que usa (Settings → Secrets and variables → Actions):
+#   iPhone:  APPLE_APP_STORE (contenido del .p8 de la App Store Connect API),
+#            APPLE_KEY_ID, APPLE_ISSUER_ID, APPLE_TEAM_ID
+#   Android: GOOGLE_PLAY_STORE (JSON de la cuenta de servicio),
+#            ANDROID_KEYSTORE (keystore en base64), ANDROID_KEYSTORE_PASSWORD,
+#            ANDROID_KEY_ALIAS (opcional, por defecto "upload")
+# Los scripts scripts/cargar-claves-apple.sh y scripts/crear-clave-android.sh los cargan desde la Mac.
+name: Publicar apps
+
+on:
+  workflow_dispatch:
+    inputs:
+      plataforma:
+        description: "Qué publicar"
+        type: choice
+        options: [ambas, iphone, android]
+        default: ambas
+      pista_android:
+        description: "Pista de Google Play"
+        type: choice
+        options: [internal, alpha, beta, production]
+        default: internal
+      estado_android:
+        description: "Estado de la versión en Play (draft mientras la app no esté aprobada)"
+        type: choice
+        options: [draft, completed]
+        default: draft
+      subir_play:
+        description: "Subir a Google Play (desmarcar la primera vez: Play exige subir a mano el primer .aab)"
+        type: boolean
+        default: true
+
+concurrency:
+  group: publicar-apps
+  cancel-in-progress: false
+
+env:
+  APP_ID: fit.aiq.maratonmuzza
+
+jobs:
+  iphone:
+    if: inputs.plataforma != 'android'
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Revisar claves de Apple
+        env:
+          P8: ${{ secrets.APPLE_APP_STORE }}
+          KEY_ID: ${{ secrets.APPLE_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APPLE_ISSUER_ID }}
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          falta=0
+          for v in P8:APPLE_APP_STORE KEY_ID:APPLE_KEY_ID ISSUER_ID:APPLE_ISSUER_ID TEAM_ID:APPLE_TEAM_ID; do
+            n=${v%%:*}; s=${v##*:}
+            if [ -z "${!n}" ]; then echo "::error::Falta el secret $s"; falta=1; fi
+          done
+          exit $falta
+
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: apps/app/package-lock.json
+
+      - name: Preparar la web dentro de la app
+        working-directory: apps/app
+        run: |
+          npm ci
+          npm run build
+          npx cap sync ios
+
+      - name: Instalar la clave de la API
+        env:
+          P8: ${{ secrets.APPLE_APP_STORE }}
+          KEY_ID: ${{ secrets.APPLE_KEY_ID }}
+        run: |
+          dir="$RUNNER_TEMP/private_keys"; mkdir -p "$dir"
+          f="$dir/AuthKey_${KEY_ID}.p8"
+          # Acepta el .p8 tal cual o codificado en base64
+          if printf '%s' "$P8" | grep -q 'BEGIN PRIVATE KEY'; then
+            printf '%s\n' "$P8" > "$f"
+          else
+            printf '%s' "$P8" | base64 --decode > "$f"
+          fi
+          grep -q 'BEGIN PRIVATE KEY' "$f" || { echo "::error::APPLE_APP_STORE no parece un archivo .p8"; exit 1; }
+          echo "API_KEY_PATH=$f" >> "$GITHUB_ENV"
+
+      - name: Compilar y firmar
+        env:
+          KEY_ID: ${{ secrets.APPLE_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APPLE_ISSUER_ID }}
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          VERSION=$(node -p "require('./apps/app/package.json').version")
+          xcodebuild archive \
+            -project apps/ios/App/App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$API_KEY_PATH" \
+            -authenticationKeyID "$KEY_ID" \
+            -authenticationKeyIssuerID "$ISSUER_ID" \
+            DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Automatic \
+            MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="${{ github.run_number }}"
+
+      - name: Subir a App Store Connect (TestFlight)
+        env:
+          KEY_ID: ${{ secrets.APPLE_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APPLE_ISSUER_ID }}
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>${TEAM_ID}</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>uploadSymbols</key><true/>
+          </dict></plist>
+          PLIST
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$API_KEY_PATH" \
+            -authenticationKeyID "$KEY_ID" \
+            -authenticationKeyIssuerID "$ISSUER_ID"
+          echo "Subida la versión build ${{ github.run_number }}. Aparece en TestFlight en unos minutos." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Borrar la clave
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/private_keys"
+
+  android:
+    if: inputs.plataforma != 'iphone'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Revisar claves de Android
+        env:
+          PLAY: ${{ secrets.GOOGLE_PLAY_STORE }}
+          KS: ${{ secrets.ANDROID_KEYSTORE }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          SUBIR: ${{ inputs.subir_play }}
+        run: |
+          falta=0
+          lista="KS:ANDROID_KEYSTORE KS_PASS:ANDROID_KEYSTORE_PASSWORD"
+          [ "$SUBIR" = "true" ] && lista="PLAY:GOOGLE_PLAY_STORE $lista"
+          for v in $lista; do
+            n=${v%%:*}; s=${v##*:}
+            if [ -z "${!n}" ]; then echo "::error::Falta el secret $s"; falta=1; fi
+          done
+          exit $falta
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: apps/app/package-lock.json
+
+      - name: Preparar la web dentro de la app
+        working-directory: apps/app
+        run: |
+          npm ci
+          npm run build
+          npx cap sync android
+
+      - name: Compilar y firmar el App Bundle
+        working-directory: apps/android
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS || 'upload' }}
+          VERSION_CODE: ${{ github.run_number }}
+        run: |
+          export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/upload.jks"
+          printf '%s' "$KS" | base64 --decode > "$ANDROID_KEYSTORE_PATH"
+          export VERSION_NAME=$(node -p "require('../app/package.json').version")
+          # El primer envío a mano suele usar el código 1: arrancamos en 100
+          export VERSION_CODE=$((VERSION_CODE + 100))
+          chmod +x gradlew
+          ./gradlew --no-daemon bundleRelease
+          rm -f "$ANDROID_KEYSTORE_PATH"
+          echo "versionCode $VERSION_CODE, versión $VERSION_NAME" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-aab
+          path: apps/android/app/build/outputs/bundle/release/app-release.aab
+          retention-days: 7
+
+      - name: Subir a Google Play
+        if: inputs.subir_play
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_STORE }}
+          packageName: ${{ env.APP_ID }}
+          releaseFiles: apps/android/app/build/outputs/bundle/release/app-release.aab
+          track: ${{ inputs.pista_android }}
+          status: ${{ inputs.estado_android }}

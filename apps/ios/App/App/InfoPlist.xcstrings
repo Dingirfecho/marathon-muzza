@@ -1,0 +1,88 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "NSLocationWhenInUseUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para mostrarte las pizzerías a 1 km caminando. Tu ubicación no sale de este dispositivo."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To show the pizzerias within a 1 km walk of you. Your location stays on this device."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para mostrar as pizzarias a até 1 km a pé. Sua localização não sai deste aparelho."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pour vous montrer les pizzerias à 1 km à pied. Votre position ne quitte pas cet appareil."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Για να δεις τις πιτσαρίες έως 1 χλμ. με τα πόδια. Η θέση σου δεν φεύγει από αυτή τη συσκευή."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 कि॰मी॰ पैदल दूरी की पिज़्ज़ेरिया दिखाने के लिए। आपकी जगह इस उपकरण से बाहर नहीं जाती।"
+          }
+        }
+      }
+    },
+    "NSLocationAlwaysAndWhenInUseUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para mostrarte las pizzerías a 1 km caminando. Tu ubicación no sale de este dispositivo."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To show the pizzerias within a 1 km walk of you. Your location stays on this device."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para mostrar as pizzarias a até 1 km a pé. Sua localização não sai deste aparelho."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pour vous montrer les pizzerias à 1 km à pied. Votre position ne quitte pas cet appareil."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Για να δεις τις πιτσαρίες έως 1 χλμ. με τα πόδια. Η θέση σου δεν φεύγει από αυτή τη συσκευή."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 कि॰मी॰ पैदल दूरी की पिज़्ज़ेरिया दिखाने के लिए। आपकी जगह इस उपकरण से बाहर नहीं जाती।"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

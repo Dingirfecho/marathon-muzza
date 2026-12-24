@@ -60,3 +60,7 @@ La primera vez baja los datos de la zona desde Overture Maps.
 - Direcciones y años: notas de [Canal 26](https://www.canal26.com/turismo/2026/09/13/el-paraiso-de-la-pizza-en-buenos-aires-de-guerrin-a-el-imperio-la-irresistible-ruta-por-corrientes-con-precios-actualizados/), [iProfesional](https://www.iprofesional.com/recreo/455688-cuales-son-las-diez-nuevas-pizzerias-emblematicas-de-buenos-aires), [El Cronista](https://www.cronista.com/clase/gourmet/las-2-pizzerias-historicas-de-chacarita-que-abrieron-hace-casi-70-anos-y-preparan-las-mejores-pizzas-de-molde-de-caba) e [Infogastronómica](https://www.infogastronomica.com.ar/las-29-mejores-pizzerias-de-buenos-aires/), revisadas en diciembre de 2026.
 - Las alturas, las fachadas y los lotes sin datos son ilustrativos.
 - three.js (MIT), Alegreya y Tiro Devanagari Hindi (OFL).
+
+## Apps de iPhone y Android
+
+En preparación para App Store y Google Play. Cómo se arman y se publican: [`apps/app/README.md`](apps/app/README.md). Textos de las tiendas: [`apps/app/store/fichas.md`](apps/app/store/fichas.md).

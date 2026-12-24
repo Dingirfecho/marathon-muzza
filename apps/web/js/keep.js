@@ -8,8 +8,10 @@ import { toWorld } from './near.js';
 
 // A preview on claude.ai saves files through its own bridge; anywhere else the browser does it.
 export const hosted = !!self.claude?.use;
+const native = self.muzzaNative; // the phone app, which opens the share sheet
 const bridge = hosted ? Promise.resolve(self.claude.use('downloads')).catch(() => null) : null;
 export async function saveFile(filename, data) {
+  if (native) { await native.saveFile(filename, data); return; }
   const downloads = await bridge;
   if (downloads) { await downloads.save({ filename, data }); return; }
   if (hosted) throw new Error('no downloads here');

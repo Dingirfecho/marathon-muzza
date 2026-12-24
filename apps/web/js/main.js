@@ -7,7 +7,7 @@ import { canvas as sheet, rng, slice } from './textures.js';
 import { animate, person, randomLook } from './people.js';
 import { load, pickLanguage, t } from './i18n.js';
 import { cleanLook, showCreator } from './creator.js';
-import { GUIDE, whatsapp, WHATSAPP } from './guide.js';
+import { GUIDE, SITE, whatsapp, WHATSAPP } from './guide.js';
 import { around, locate, reach, WALK } from './near.js';
 import { portrait } from './studio.js';
 import * as audio from './audio.js';
@@ -205,7 +205,8 @@ game.setPlan = (change) => {
   if (tour) endTour();
   drawRoute(); buildStrip(); write();
 };
-game.link = () => `${location.origin}${location.pathname}#desde=${game.plan.start}${game.plan.whole ? '' : '&hasta=ultima'}&paradas=${game.plan.stops.join(',')}`;
+const page = self.muzzaNative ? `https://${SITE}/apps/web/` : `${location.origin}${location.pathname}`; // the app shares the address of the site
+game.link = () => `${page}#desde=${game.plan.start}${game.plan.whole ? '' : '&hasta=ultima'}&paradas=${game.plan.stops.join(',')}`;
 function readLink() {
   const q = new URLSearchParams(location.hash.slice(1));
   if (!q.has('paradas')) return false;
@@ -282,10 +283,11 @@ function endTour() { tour = null; writeStrip(); if (state.spot) showSpot(); }
 // --- around the person --------------------------------------------------------------
 let here = null, ground0 = null; // where the person is, and the streets within the walk
 const hereMat = new MeshBasicMaterial({ color: '#1f7bea', side: 2, depthTest: false, transparent: true, opacity: 0.6 });
+game.located = () => !!here;
 /** The pizzerias within the walk, the nearest first. Asks for the position the first time, or again if told to. */
-game.near = async (fresh) => {
-  if (!here || fresh) {
-    const at = await locate(fresh), ways = around(streets, at);
+game.near = async (fresh, known) => {
+  if (!here || fresh || known) {
+    const at = known || await locate(fresh), ways = around(streets, at);
     if (!here) { here = { id: 'here', kind: 'here', top: 1 }; spots.push(here); addPin(here); }
     Object.assign(here, at, { ways, away: ways.away });
     drawReach(); write();
@@ -672,4 +674,5 @@ async function start() {
 }
 Object.assign(game, { state, hero, streets: () => streets, city: () => city, renderer }); // handy from the console and for tests
 window.muzza = game;
+self.muzzaNative?.onBack(() => { if ($('panel').open) { $('panel').close(); return true; } if (state.spot) { closeSpot(); return true; } if (tour) { hero.path = []; hero.then = null; endTour(); return true; } return false; });
 start();
