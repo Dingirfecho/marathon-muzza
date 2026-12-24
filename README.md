@@ -21,7 +21,7 @@ Después, abrir `http://localhost:8000/apps/web/`.
 - Cada persona arma su personaje, que se guarda en el navegador.
 - Las maratones se guardan con nombre y se exportan como imagen, recorrido GPX o copia de seguridad.
 - Suenan un tango, una milonga y un vals originales, sintetizados en el navegador.
-- "Anotarme en la maratón" pide nombre y mail y los guarda en una tabla del n8n de Fede, sin salir de la app.
+- "Anotarme en la maratón" pide nombre y mail y los guarda en una planilla de Fede a través de su n8n, sin salir de la app.
 - "Cerca mío" pide la ubicación, lista las pizzerías del mapa a 1 km o menos caminando y pinta las calles que se alcanzan. La ubicación no sale del navegador.
 - Está en español, inglés, portugués, francés, griego e hindi.
 

@@ -4,7 +4,7 @@ import { el } from './dom.js';
 
 export const GUIDE = { form: 'm', skin: 1, eyes: 0, hair: 'short', hairColor: 6, hairTone: '#77757a', beardTone: '#c2bfbc', browTone: '#352c2c', tousled: true, beard: 'short', robe: 'blazer', color: 9, trim: 0, pattern: 'plain', legs: 'fitted', low: 9, shoes: 'platform', shoe: 9, build: 1, tall: 2, holds: 'slice', mala: false };
 export const MAIL = 'fedeandino@ai-q.fit';
-// Where the sign-ups go: a flow in Fede's n8n that keeps name, mail and language in a table.
+// Where the sign-ups go: a flow in Fede's n8n that keeps name, mail and language in a table and a Google Sheet.
 export const SIGNUP = 'https://fedeandino.app.n8n.cloud/webhook/maraton-muzza-inscripcion';
 export const SITE = 'maratonmuzza.ai-q.fit';
 export const WHATSAPP = 'https://wa.me/5491128575753';
