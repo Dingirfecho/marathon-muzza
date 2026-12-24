@@ -1,7 +1,13 @@
-# Carga textos, categoría y capturas en App Store Connect. No envía nada a revisión.
+# Carga textos, categoría, capturas, precio, países y el último build en App Store Connect. No envía nada a revisión.
 name: Cargar ficha de Apple
 
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      capturas:
+        description: "Cargar también las capturas"
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -21,4 +27,5 @@ jobs:
           P8: ${{ secrets.APPLE_APP_STORE }}
           KEY_ID: ${{ secrets.APPLE_KEY_ID }}
           ISSUER_ID: ${{ secrets.APPLE_ISSUER_ID }}
+          SOLO_TEXTOS: ${{ inputs.capturas == false && '1' || '' }}
           APP_ID: fit.aiq.maratonmuzza

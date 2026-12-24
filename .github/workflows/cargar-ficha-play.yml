@@ -1,0 +1,25 @@
+# Carga textos, contacto e imágenes en la ficha de Google Play. No publica ninguna versión.
+name: Cargar ficha de Google Play
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+concurrency: cargar-ficha-play
+
+jobs:
+  ficha:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, package-manager-cache: false }
+      - name: Cargar
+        env:
+          PLAY: ${{ secrets.GOOGLE_PLAY_STORE }}
+          APP_ID: fit.aiq.maratonmuzza
+        run: |
+          [ -n "$PLAY" ] || { echo "::error::Falta el secret GOOGLE_PLAY_STORE"; exit 1; }
+          node apps/app/store/cargar-ficha-play.mjs
