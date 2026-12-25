@@ -1,7 +1,13 @@
-# Carga textos, contacto e imágenes en la ficha de Google Play. No publica ninguna versión.
+# Carga textos, contacto e imágenes en la ficha de Google Play. Deja la versión en borrador; no envía nada a revisión.
 name: Cargar ficha de Google Play
 
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      imagenes:
+        description: "Cargar textos e imágenes"
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -19,6 +25,7 @@ jobs:
       - name: Cargar
         env:
           PLAY: ${{ secrets.GOOGLE_PLAY_STORE }}
+          SOLO_VERSION: ${{ inputs.imagenes == false && '1' || '' }}
           APP_ID: fit.aiq.maratonmuzza
         run: |
           [ -n "$PLAY" ] || { echo "::error::Falta el secret GOOGLE_PLAY_STORE"; exit 1; }
