@@ -35,13 +35,6 @@ if (!['PREPARE_FOR_SUBMISSION', 'DEVELOPER_REJECTED', 'REJECTED', 'METADATA_REJE
   process.exit();
 }
 
-// Los datos de contacto los carga Fede en la web: este repositorio es público.
-const review = await api('GET', `/v1/appStoreVersions/${current.id}/appStoreReviewDetail`).catch(() => null);
-const c = review?.attributes || {};
-const missing = Object.entries({ nombre: c.contactFirstName, apellido: c.contactLastName, teléfono: c.contactPhone, mail: c.contactEmail }).filter(([, v]) => !v).map(([k]) => k);
-if (missing.length) { console.log(`::error::Falta en Información para la revisión: ${missing.join(', ')}`); process.exit(1); }
-await api('PATCH', `/v1/appStoreReviewDetails/${review.id}`, { type: 'appStoreReviewDetails', id: review.id, attributes: { demoAccountRequired: false, notes: 'No account is needed. All features work offline except the optional marathon sign-up and external links. "Near me" (target button) lists pizzerias within 1 km, so outside Buenos Aires it shows an empty result. To test it, simulate the location -34.6037, -58.3816. The location is processed on the device only.' } });
-
 // Mapa de OpenStreetMap, tipografías y bibliotecas con licencia libre: contenido de terceros, con derecho a usarlo.
 await api('PATCH', `/v1/apps/${app.id}`, { type: 'apps', id: app.id, attributes: { contentRightsDeclaration: 'USES_THIRD_PARTY_CONTENT' } });
 await api('PATCH', `/v1/appStoreVersions/${current.id}`, { type: 'appStoreVersions', id: current.id, attributes: { copyright: '2026 Federico Andino', releaseType: 'AFTER_APPROVAL' } });
@@ -54,6 +47,13 @@ const NO = ['advertising', 'ageAssurance', 'gambling', 'healthOrWellnessTopics',
 const answers = Object.keys(age.attributes).filter((k) => !/kidsAgeBand|override|Url|seventeenPlus/i.test(k));
 console.log(`Edad: ${answers.join(', ')}`);
 await api('PATCH', `/v1/ageRatingDeclarations/${age.id}`, { type: 'ageRatingDeclarations', id: age.id, attributes: Object.fromEntries(answers.map((k) => [k, NO.includes(k) ? false : 'NONE'])) });
+
+// Los datos de contacto los carga Fede en la web: este repositorio es público.
+const review = await api('GET', `/v1/appStoreVersions/${current.id}/appStoreReviewDetail`).catch(() => null);
+const c = review?.attributes || {};
+const missing = Object.entries({ nombre: c.contactFirstName, apellido: c.contactLastName, teléfono: c.contactPhone, mail: c.contactEmail }).filter(([, v]) => !v).map(([k]) => k);
+if (missing.length) { console.log(`::error::Falta en Información para la revisión: ${missing.join(', ')}`); process.exit(1); }
+await api('PATCH', `/v1/appStoreReviewDetails/${review.id}`, { type: 'appStoreReviewDetails', id: review.id, attributes: { demoAccountRequired: false, notes: 'No account is needed. All features work offline except the optional marathon sign-up and external links. "Near me" (target button) lists pizzerias within 1 km, so outside Buenos Aires it shows an empty result. To test it, simulate the location -34.6037, -58.3816. The location is processed on the device only.' } });
 
 const open = await api('GET', `/v1/reviewSubmissions?filter[app]=${app.id}&filter[platform]=IOS&filter[state]=READY_FOR_REVIEW`);
 const submission = open[0] || await api('POST', '/v1/reviewSubmissions', { type: 'reviewSubmissions', attributes: { platform: 'IOS' }, relationships: { app: link('apps', app.id) } });
