@@ -2,7 +2,9 @@
 // Solo con el sí de Fede: lo corre a mano el workflow "Enviar a revisión de Apple".
 // La privacidad de la app no se puede cargar por aquí: se publica en la web de App Store Connect.
 import { createDecipheriv, createHash, createPrivateKey, createPublicKey, diffieHellman, sign } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 
+const notes = readFileSync(new URL('notas-revision.txt', import.meta.url), 'utf8').trim();
 const { P8, KEY_ID, ISSUER_ID, APP_ID } = process.env;
 const pem = P8.includes('BEGIN PRIVATE KEY') ? P8 : Buffer.from(P8, 'base64').toString();
 const key = createPrivateKey(pem.trim());
@@ -32,6 +34,9 @@ const [current] = await api('GET', `/v1/apps/${app.id}/appStoreVersions?filter[p
 if (!current) throw new Error('La app no tiene ninguna versión de iOS.');
 if (!['PREPARE_FOR_SUBMISSION', 'DEVELOPER_REJECTED', 'REJECTED', 'METADATA_REJECTED'].includes(current.attributes.appStoreState)) {
   console.log(`Estado: ${current.attributes.appStoreState}. No hay nada para enviar.`);
+  const detail = await api('GET', `/v1/appStoreVersions/${current.id}/appStoreReviewDetail`);
+  await api('PATCH', `/v1/appStoreReviewDetails/${detail.id}`, { type: 'appStoreReviewDetails', id: detail.id, attributes: { notes } });
+  console.log('Notas para la revisión: actualizadas');
   process.exit();
 }
 
@@ -66,7 +71,7 @@ if (missing.length) {
   console.log(`::error::Falta en Información para la revisión: ${missing.join(', ')}`);
   process.exit(1);
 }
-await api('PATCH', `/v1/appStoreReviewDetails/${contact.id}`, { type: 'appStoreReviewDetails', id: contact.id, attributes: { demoAccountRequired: false, notes: 'No account is needed. All features work offline except the optional marathon sign-up and external links. "Near me" (target button) lists pizzerias within 1 km, so outside Buenos Aires it shows an empty result. To test it, simulate the location -34.6037, -58.3816. The location is processed on the device only.' } });
+await api('PATCH', `/v1/appStoreReviewDetails/${contact.id}`, { type: 'appStoreReviewDetails', id: contact.id, attributes: { demoAccountRequired: false, notes } });
 
 const open = await api('GET', `/v1/reviewSubmissions?filter[app]=${app.id}&filter[platform]=IOS&filter[state]=READY_FOR_REVIEW`);
 const submission = open[0] || await api('POST', '/v1/reviewSubmissions', { type: 'reviewSubmissions', attributes: { platform: 'IOS' }, relationships: { app: link('apps', app.id) } });
