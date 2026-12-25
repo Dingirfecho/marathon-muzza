@@ -1,0 +1,25 @@
+# Muestra cómo está la app en Google Play. No cambia nada.
+name: Estado en Google Play
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+concurrency: estado-play
+
+jobs:
+  estado:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, package-manager-cache: false }
+      - name: Consultar
+        env:
+          PLAY: ${{ secrets.GOOGLE_PLAY_STORE }}
+          APP_ID: fit.aiq.maratonmuzza
+        run: |
+          [ -n "$PLAY" ] || { echo "::error::Falta el secret GOOGLE_PLAY_STORE"; exit 1; }
+          node apps/app/store/estado-play.mjs
