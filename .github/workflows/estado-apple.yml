@@ -1,0 +1,24 @@
+# Muestra cómo está la app en App Store Connect. No cambia nada.
+name: Estado en App Store
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+concurrency: estado-apple
+
+jobs:
+  estado:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, package-manager-cache: false }
+      - run: node apps/app/store/estado-apple.mjs
+        env:
+          P8: ${{ secrets.APPLE_APP_STORE }}
+          KEY_ID: ${{ secrets.APPLE_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APPLE_ISSUER_ID }}
+          APP_ID: fit.aiq.maratonmuzza
