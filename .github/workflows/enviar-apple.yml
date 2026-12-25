@@ -1,7 +1,12 @@
 # Carga las declaraciones y envía la versión de iPhone a revisión de Apple. Solo con el sí de Fede.
 name: Enviar a revisión de Apple
 
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      contacto:
+        description: "Contacto para la revisión, cifrado (opcional: vacío si está cargado en la web)"
+        default: ""
 
 permissions:
   contents: read
@@ -21,4 +26,5 @@ jobs:
           P8: ${{ secrets.APPLE_APP_STORE }}
           KEY_ID: ${{ secrets.APPLE_KEY_ID }}
           ISSUER_ID: ${{ secrets.APPLE_ISSUER_ID }}
+          CONTACTO: ${{ inputs.contacto }}
           APP_ID: fit.aiq.maratonmuzza
