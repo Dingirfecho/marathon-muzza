@@ -43,8 +43,8 @@ await api('PATCH', `/v1/appStoreVersions/${current.id}`, { type: 'appStoreVersio
 const infos = await api('GET', `/v1/apps/${app.id}/appInfos`);
 const info = infos.find((i) => i.attributes.appStoreState !== 'READY_FOR_SALE') || infos[0];
 const age = await api('GET', `/v1/appInfos/${info.id}/ageRatingDeclaration`);
-const NO = ['advertising', 'ageAssurance', 'gambling', 'healthOrWellnessTopics', 'lootBox', 'messagingAndChat', 'parentalControls', 'unrestrictedWebAccess', 'userGeneratedContent'];
-const answers = Object.keys(age.attributes).filter((k) => !/kidsAgeBand|override|Url|seventeenPlus/i.test(k));
+const NO = ['advertising', 'ageAssurance', 'gambling', 'healthOrWellnessTopics', 'datingAndRelationships', 'sharedLocation', 'socialMedia', 'socialMediaAgeRestricted', 'lootBox', 'messagingAndChat', 'parentalControls', 'unrestrictedWebAccess', 'userGeneratedContent'];
+const answers = Object.keys(age.attributes).filter((k) => !/kidsAgeBand|gracRating|override|Url|seventeenPlus/i.test(k));
 console.log(`Edad: ${answers.join(', ')}`);
 await api('PATCH', `/v1/ageRatingDeclarations/${age.id}`, { type: 'ageRatingDeclarations', id: age.id, attributes: Object.fromEntries(answers.map((k) => [k, NO.includes(k) ? false : 'NONE'])) });
 
