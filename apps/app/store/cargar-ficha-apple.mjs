@@ -28,7 +28,7 @@ async function api(method, path, data, included) {
     body: data && JSON.stringify({ data, included }),
   });
   const out = r.status === 204 ? {} : await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(`${method} ${path.split('?')[0]}: ${r.status} ${(out.errors || []).map((e) => `${e.code}: ${e.detail}`).join(' | ')}`);
+  if (!r.ok) throw new Error(`${method} ${path.split('?')[0]}: ${r.status} ${[...(out.errors || []), ...(out.errors || []).flatMap((e) => Object.values(e.meta?.associatedErrors || {}).flat())].map((e) => `${e.code}: ${e.detail}`).join(' | ')}`);
   return out.data;
 }
 const link = (type, id) => ({ data: { type, id } });
