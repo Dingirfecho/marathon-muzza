@@ -184,7 +184,7 @@ dialog a{color:var(--red)}
 #quick{display:flex;gap:6px}
 #quick .win{width:46px;height:46px;padding:0!important;display:grid;place-items:center;font:700 17px/1 var(--head)}
 #b-whats{background:linear-gradient(#2c9b5b,#14693a);color:#fff;text-decoration:none}
-.whats{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;background:#17713f!important;color:#fff!important;border:1.5px solid var(--edge);font-weight:700;line-height:1.2;text-decoration:none}
+.whats,.play{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;background:#17713f!important;color:#fff!important;border:1.5px solid var(--edge);font-weight:700;line-height:1.2;text-decoration:none}
 #menu{max-width:none}
 
 /* Fede */
@@ -251,3 +251,4 @@ label.name,.field>label{font-weight:700;color:var(--red);display:block}
 @media(max-width:700px){#menu #b-near{flex:0 0 44px;width:44px}}
 os-location-button{display:block;width:min(320px,100%);height:56px;margin:12px 0;background-color:#174f3f;color:#fff3d6;border:2px solid #33241f;border-radius:0}
 #pins{isolation:isolate}
+.play{background:#33241f!important}

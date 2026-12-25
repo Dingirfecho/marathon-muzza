@@ -2,7 +2,7 @@
 import { LANGS, t } from './i18n.js';
 import { $, button, el, store } from './dom.js';
 import { showCreator } from './creator.js';
-import { GUIDE, MAIL, PRIVACY, SIGNUP, SITE, whatsapp } from './guide.js';
+import { GUIDE, MAIL, PRIVACY, SIGNUP, SITE, stores, whatsapp } from './guide.js';
 import { locationButton, placeOf } from './near.js';
 import { portrait } from './studio.js';
 import { backup, gpx, hosted, poster, restore, saveFile } from './keep.js';
@@ -143,7 +143,7 @@ export function showWelcome(game) {
   const g = t.guide, box = el('div', '', 'hello'), c = el('canvas'), words = el('div'), row = el('div', '', 'row'), langs = el('div', '', 'chips langs');
   c.width = 380; c.height = 500; c.setAttribute('aria-hidden', 'true');
   for (const l of LANGS) { const b = button(l.label, async () => { await game.setLang(l.code); showWelcome(game); }, 'act'); b.lang = l.code; b.setAttribute('aria-pressed', String(l.code === t.code)); langs.append(b); }
-  row.append(button(g.start, close, 'act main'), button(g.make, () => showCreator(game), 'act'), button(t.near.button, () => showNear(game), 'act'), button(t.join.title, () => showJoin(game), 'act'), whatsapp());
+  row.append(button(g.start, close, 'act main'), button(g.make, () => showCreator(game), 'act'), button(t.near.button, () => showNear(game), 'act'), button(t.join.title, () => showJoin(game), 'act'), whatsapp(), ...stores());
   words.append(el('p', g.hello, 'big'), el('p', g.why), el('p', g.how), row);
   box.append(c, words);
   store.set('met', '1');
@@ -225,7 +225,9 @@ function showMusic(game) {
 export function showMore(game) {
   const ul = el('ul', '', 'list');
   for (const [k, go] of [['join', () => showJoin(game)], ['near', () => showNear(game)], ['again', () => showWelcome(game)], ['character', () => showCreator(game)], ['music', () => showMusic(game)], ['language', () => showLanguages(game)], ['about', showAbout]]) { const li = el('li'); li.append(button(k === 'join' || k === 'near' ? t[k].title : t.ui[k] || t.guide[k], go)); ul.append(li); }
-  show(t.ui.more, ul, whatsapp());
+  const out = el('div', '', 'row');
+  out.append(whatsapp(), ...stores());
+  show(t.ui.more, ul, out);
 }
 export function showLanguages(game) {
   const ul = el('ul', '', 'list');

@@ -14,3 +14,10 @@ export function whatsapp() {
   a.href = `${WHATSAPP}?text=${encodeURIComponent(t.ui.whatsHello)}`; a.target = '_blank'; a.rel = 'noopener';
   return a;
 }
+/** The link to the app; nothing inside the app itself. When Apple approves, its link goes here too. */
+export function stores() {
+  if (self.muzzaNative) return [];
+  const a = el('a', t.ui.play, 'play');
+  a.href = 'https://play.google.com/store/apps/details?id=fit.aiq.maratonmuzza'; a.target = '_blank'; a.rel = 'noopener';
+  return [a];
+}
