@@ -7,6 +7,10 @@ on:
       contacto:
         description: "Contacto para la revisión, cifrado (opcional: vacío si está cargado en la web)"
         default: ""
+      solo_notas:
+        description: "Solo actualizar las notas para la revisión, sin enviar nada"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -27,4 +31,5 @@ jobs:
           KEY_ID: ${{ secrets.APPLE_KEY_ID }}
           ISSUER_ID: ${{ secrets.APPLE_ISSUER_ID }}
           CONTACTO: ${{ inputs.contacto }}
+          SOLO_NOTAS: ${{ inputs.solo_notas && '1' || '' }}
           APP_ID: fit.aiq.maratonmuzza

@@ -32,8 +32,8 @@ console.log(`App: ${app.attributes.name}`);
 
 const [current] = await api('GET', `/v1/apps/${app.id}/appStoreVersions?filter[platform]=IOS&limit=1`);
 if (!current) throw new Error('La app no tiene ninguna versión de iOS.');
-if (!['PREPARE_FOR_SUBMISSION', 'DEVELOPER_REJECTED', 'REJECTED', 'METADATA_REJECTED'].includes(current.attributes.appStoreState)) {
-  console.log(`Estado: ${current.attributes.appStoreState}. No hay nada para enviar.`);
+if (process.env.SOLO_NOTAS || !['PREPARE_FOR_SUBMISSION', 'DEVELOPER_REJECTED', 'REJECTED', 'METADATA_REJECTED'].includes(current.attributes.appStoreState)) {
+  console.log(`Estado: ${current.attributes.appStoreState}. No se envía nada.`);
   const detail = await api('GET', `/v1/appStoreVersions/${current.id}/appStoreReviewDetail`);
   await api('PATCH', `/v1/appStoreReviewDetails/${detail.id}`, { type: 'appStoreReviewDetails', id: detail.id, attributes: { notes } });
   console.log('Notas para la revisión: actualizadas');

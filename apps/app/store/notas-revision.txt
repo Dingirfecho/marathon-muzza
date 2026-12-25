@@ -1,7 +1,10 @@
-1. PURPOSE AND AUDIENCE
-Maratón de la Muzza is a walkable 3D map of Corrientes Avenue in Buenos Aires, Argentina. It helps people discover 19 classic pizzerias on or near the avenue and plan their own walking route, a "pizza marathon", with the distance of each leg. It is for residents, visitors and anyone who likes pizza and city walks. It is suitable for all ages.
+1. SCREEN RECORDING
+A recording made on a physical iPhone, starting with the launch of the app, is attached to our reply in App Store Connect. The app has no account registration, login, user-generated content or paid content.
 
-2. HOW TO USE THE MAIN FEATURES
+2. PURPOSE AND AUDIENCE
+Maratón de la Muzza is a walkable 3D map of Corrientes Avenue in Buenos Aires, Argentina. It helps people discover 19 classic pizzerias on or near the avenue and plan their own walking route, a "pizza marathon", with the distance of each leg. It solves a small planning problem: knowing where these historic places are, how far apart they are and how much walking a tasting route takes. It is for residents, visitors and anyone who likes pizza and city walks. It is suitable for all ages.
+
+3. SETUP AND ACCESS TO THE MAIN FEATURES
 No account, login or setup is needed.
 - Walk: tap a street to move the character along the avenue.
 - Pizzerias: tap a pizzeria on the map, or open "Pizzerias", to see its address, history and distance from both ends of the avenue.
@@ -11,17 +14,17 @@ No account, login or setup is needed.
 - Marathon list (optional): a person can leave a name and an email to hear about a future real-life marathon.
 - Settings: language (Spanish, English, Portuguese, French, Greek, Hindi), day or night, and music.
 
-3. EXTERNAL SERVICES
+4. EXTERNAL SERVICES
 The map, texts and music are inside the app and work offline. No analytics, ads, tracking, AI services or third-party login.
 - n8n Cloud and Google Sheets receive and store the name, email and language of people who choose to join the marathon list, only to tell them about it. They can ask to be deleted by writing to fedeandino@ai-q.fit.
 - Google Maps, WhatsApp and web links open outside the app when tapped.
 Location is used once, on request, and processed only on the device. It is never sent or stored.
 
-4. REGIONAL DIFFERENCES
-None. The app works the same in all regions; only the language changes. The map always shows Buenos Aires.
+5. REGIONAL DIFFERENCES
+The app functions consistently across all regions. Only the language changes. The map always shows Buenos Aires.
 
-5. RIGHTS AND REGULATED MATERIAL
+6. RIGHTS AND REGULATED MATERIAL
 The app is not in a regulated industry. The code, drawings, texts and music are our own. Street and building data come from Overture Maps, including OpenStreetMap data, under open licenses, credited in the app. Pizzerias are listed with public facts such as name and address. They do not sponsor the app and are not affiliated with it, as the description says.
 
-6. PAYMENTS
+7. IN-APP PURCHASES
 The app is free. No in-app purchases, subscriptions, paid content or user-generated content.
